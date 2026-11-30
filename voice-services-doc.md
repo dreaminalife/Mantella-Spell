@@ -899,9 +899,13 @@ Own request styles seen in the research:
 
 ## Word lists (Step 1)
 
-- Folder: pronunciation/ next to config.ini (Documents\My Games\Mantella), so it survives reinstalls. Every *.csv in it is read.
-- mantella_words.csv: shipped with Mantella, overwritten on every update. Seeded into the folder on first run.
-- my_words.csv: created empty (header only) on first run, never overwritten. Load order: mantella_words.csv first, other files alphabetically, my_words.csv last; a later entry for the same word, service and language wins.
+- Lists are read in place and never copied, the same way as the character files and their override folders. Three places, in this order:
+  1. mantella_words.csv: Mantella's list, in data/pronunciation next to Mantella.exe. Updates replace it.
+  2. Other mods' lists: every other *.csv in SKSE\Plugins\MantellaSoftware\data\pronunciation in the game's Data folder (like character_overrides there). mantella_words.csv in that folder is skipped, as it is Mantella's list from step 1.
+  3. The player's lists: every *.csv in pronunciation/ next to config.ini (Documents\My Games\Mantella), so they survive reinstalls. my_words.csv is created empty (header only) if missing and read last.
+- Each folder is read alphabetically; a later entry for the same word, service and language wins, so the player's lists win.
+- Mantella writes only to my_words.csv, and only from Add to my list.
+- Before this, Mantella copied its list over Documents\...\pronunciation\mantella_words.csv on every start, which wiped players' edits to it. A copy left there now counts as one of the player's lists.
 - Columns: word, say_as, kind (spelling / ipa; blank = spelling), service (blank = all; matches the registry name or alias), language (blank = all; Mantella's language code). CSV like the character files, so it opens in a spreadsheet.
 - Sound symbols: each service declares accepts_ipa and how to send it (inline markup, or a pronunciation dictionary uploaded once and referenced per request, re-uploaded when the lists change). For a service without it, ipa rows are ignored and the spelling row for the same word is used; with it, the ipa row wins. A service can also refuse them for some voices (takes_ipa(voice)): voice_into picks the voice first, then applies the lists. HeyGen takes its <pron ipa> tag only for a cloned (instant) voice on heygen-voice-1-turbo; Turbo Free and its own voices answer 400 for the whole line, so they get the spelling, and speak_with strips any tag that still reaches them. Hear it fixed passes the word and its sound symbols to voice_into (ipa_word), which writes them with the service's format_ipa, or raises NoSoundSymbols with the voice's no_ipa_reason, shown on the page instead of the word read as written.
 - Matching: whole words, case-insensitive, longest entry first (so "Jarl Balgruuf" can beat "Balgruuf"); keep a trailing 's or punctuation attached to the replaced word. Applied in the shared layer right before synthesize(), never to the subtitle, the transcript or memory.

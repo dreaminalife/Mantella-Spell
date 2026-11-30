@@ -453,9 +453,9 @@ Function RunAdvanced(MantellaRepository repository, MantellaConversation convers
 EndFunction
 
 ; Other mods' actions (bat mtao, or bat mtaoa with Advanced Actions on): those of Actions For Mantella - Expanded Sex Actions. That mod's
-; own script does them, so this checks what the game shows: the NPC's clothes come off and go back on (Undress, Redress), and OStim starts
-; a scene (SexWithPlayer, GroupSexWithPlayer, SexWithNPC), seen by OStim's "ostim_thread_start", which MantellaListenerScript counts while
-; this runs. Without Advanced Actions, the NPC starts its line with the action's name, and you also type just the name (Undress, Redress).
+; own script does them, so this checks what the game shows: the NPC's clothes come off and go back on (Undress, Redress), with the weapons
+; they held back in their hands, and OStim starts a scene (SexWithPlayer, GroupSexWithPlayer, SexWithNPC), seen by OStim's
+; "ostim_thread_start", which MantellaListenerScript counts while this runs. Without Advanced Actions, the NPC starts its line with the action's name, and you also type just the name (Undress, Redress).
 ; A scene with you is ended with OStim's End key; the one between two NPCs ends by itself
 Function RunOtherMods(MantellaRepository repository, MantellaConversation conversation, MantellaListenerScript listener, bool advanced) global
     if conversation.IsRunning()
@@ -596,19 +596,46 @@ Function SceneOfNpcs(MantellaConversation conversation, MantellaListenerScript l
     endIf
 EndFunction
 
-; Undress, then Redress. Redress can only be checked once the clothes came off: otherwise it would pass without doing anything
+; Undress, then Redress. Redress can only be checked once the clothes came off: otherwise it would pass without doing anything.
+; Meanwhile the NPC carries a spare dagger they don't hold: Redress must give back the weapons they had in hand, not every weapon they carry
 Function UndressAndRedress(MantellaConversation conversation, Actor npc, string undressLine, string redressLine, string how, string typing) global
+    Weapon spare = Game.GetFormFromFile(0x01397E, "Skyrim.esm") as Weapon ; Iron Dagger
+    npc.AddItem(spare, 1, true)
+    Utility.Wait(0.5)
+    Weapon rightWas = npc.GetEquippedWeapon(false)
+    Weapon leftWas = npc.GetEquippedWeapon(true)
     Say(conversation, undressLine)
     bool undressed = ClothesBecome(npc, false)
     Check(undressed, "undress-" + how, typing + "Undress: the NPC takes their clothes off")
     MantellaTalkTest.WaitForTurn(conversation)
     if !undressed
         Note("SKIP redress-" + how + " the clothes never came off, so putting them back on can't be checked")
+        Note("SKIP redress-weapon-" + how + " the clothes never came off, so putting them back on can't be checked")
+        npc.RemoveItem(spare, 1, true)
         return
     endIf
     Say(conversation, redressLine)
     Check(ClothesBecome(npc, true), "redress-" + how, typing + "Redress: the NPC puts their clothes back on")
+    Check(WeaponsBecome(npc, rightWas, leftWas), "redress-weapon-" + how, typing + "Redress: the NPC holds what they held before (" + WeaponName(rightWas) + ", " + WeaponName(leftWas) + "), not the spare dagger they carry")
     MantellaTalkTest.WaitForTurn(conversation)
+    npc.RemoveItem(spare, 1, true)
+EndFunction
+
+; Whether the NPC holds these weapons in the right and left hand, within a few seconds: Redress puts each item on in turn
+bool Function WeaponsBecome(Actor npc, Weapon right, Weapon left) global
+    float waited = 0.0
+    while (npc.GetEquippedWeapon(false) != right || npc.GetEquippedWeapon(true) != left) && waited < 5.0
+        Utility.Wait(0.5)
+        waited += 0.5
+    endWhile
+    return npc.GetEquippedWeapon(false) == right && npc.GetEquippedWeapon(true) == left
+EndFunction
+
+string Function WeaponName(Weapon held) global
+    if held
+        return held.GetName()
+    endIf
+    return "nothing"
 EndFunction
 
 ; A scene can end the conversation: it starts again, with both NPCs when other is given

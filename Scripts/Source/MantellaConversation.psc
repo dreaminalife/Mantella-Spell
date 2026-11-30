@@ -467,7 +467,9 @@ function ContinueConversation(string nextAction, int handle)
     if SKSE_HTTP.hasKey(handle, mConsts.KEY_GAMEMASTERMODE) ; In the start, continue and event replies. It can change mid-conversation
         _isGameMasterMode = SKSE_HTTP.getBool(handle, mConsts.KEY_GAMEMASTERMODE, false)
     endIf
-    if _isEarlyTurn && nextAction != mConsts.KEY_REPLYTTYPE_STARTCONVERSATIONCOMPLETED && nextAction != mConsts.KEY_REPLYTYPE_PLAYERTALK
+    ; Only a reply in which an NPC speaks, or the end, takes the early turn back. Every other reply reaches this script too, such as the voice
+    ; clips' (voice_clip_delivered_result): one that arrived before player_talk took the turn back and dropped what the player had typed
+    if _isEarlyTurn && (nextAction == mConsts.KEY_REPLYTYPE_NPCTALK || nextAction == mConsts.KEY_REPLYTYPE_NPCACTION || nextAction == mConsts.KEY_REPLYTYPE_ENDCONVERSATION)
         EndEarlyTurn(false) ; An NPC speaks first after all
     endIf
     if(nextAction == mConsts.KEY_REPLYTTYPE_STARTCONVERSATIONCOMPLETED)

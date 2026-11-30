@@ -45,7 +45,11 @@ Function PlayLaughterSound(Actor speaker, MantellaConversation conversation)
     SKSE_HTTP.SetVoiceType(speaker, conversation.MantellaVoice00)
 
     speaker.Say(MantellaLaugh, abSpeakInPlayersHead=False)
-    speaker.AddSpell(conversation.MantellaIsTalkingSpell, False)
+    ; Only for someone in the conversation, whose spell is taken off when it ends. A nearby NPC who laughs would keep it,
+    ; and their everyday lines would hold up later conversations
+    if conversation.Participants.HasForm(speaker)
+        speaker.AddSpell(conversation.MantellaIsTalkingSpell, False)
+    endIf
 
     ; Restore original voice type
     SKSE_HTTP.SetVoiceType(speaker, orgVoice)

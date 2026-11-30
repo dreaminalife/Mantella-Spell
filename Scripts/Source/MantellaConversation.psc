@@ -758,11 +758,25 @@ function NpcSpeak(Actor actorSpeaking, string lineToSay, Topic topicToUse, bool 
         Actor NpcToLookAt = GetNpcToLookAt(actorSpeaking, _lastNpcToSpeak)
         actorSpeaking.SetLookAt(NpcToLookAt)
         NpcToLookAt.SetLookAt(actorSpeaking)
+        WaitForNpcToStartSpeaking(actorSpeaking)
     Else
         ; Narrations do not have an actor to apply the IsTalking spell to, so a wait time needs to be forced here
         Utility.Wait(lineDuration)
     EndIf
+endfunction
+
+function WaitForNpcToStartSpeaking(Actor actorSpeaking)
+    actorSpeaking.RemoveSpell(MantellaIsTalkingSpell)
     actorSpeaking.AddSpell(MantellaIsTalkingSpell, False)
+    Utility.Wait(0.02)
+    float waited = 0.02
+    while !_isTalking && waited < 0.5
+        actorSpeaking.RemoveSpell(MantellaIsTalkingSpell)
+        actorSpeaking.AddSpell(MantellaIsTalkingSpell, False)
+        Utility.Wait(0.05)
+        waited += 0.05
+    endWhile
+    ; The spell stays on: a line that starts later is still noticed at the spell's next check
 endfunction
 
 string function GetActorName(actor actorToGetName)
@@ -2036,6 +2050,9 @@ Function CleanupConversation()
     _ingameEvents = _noStrings
     _cooldownEvents = _noStrings ; So a cooldown from this conversation does not hide events in the next one
     _does_accept_player_input = false
+    if _lastNpcToSpeak != None
+        _lastNpcToSpeak.RemoveSpell(MantellaIsTalkingSpell)
+    endIf
     _isTalking = false
     _lastNpcToSpeak = None
     _lastTopicInfo = 0
@@ -2284,8 +2301,9 @@ function WaitForNpcToFinishSpeaking(Actor speaker, Actor lastNpcToSpeak)
         ; and then cast the IsTalking spell on the current NPC (mainly to check that they are not speaking non-Mantella voicelines)
         if speaker != lastNpcToSpeak 
             WaitForSpecificNpcToFinishSpeaking(lastNpcToSpeak)
+            speaker.RemoveSpell(MantellaIsTalkingSpell)
             speaker.AddSpell(MantellaIsTalkingSpell, False)
-            Utility.Wait(0.01) ; allow time for _isTalking to be set
+            Utility.Wait(0.02) ; allow time for _isTalking to be set
         endIf
         ; wait for the current NPC to finish speaking before starting the next voiceline
         WaitForSpecificNpcToFinishSpeaking(speaker)
@@ -2650,6 +2668,11 @@ Function RemoveActors(Actor[] actorsToRemove)
             actorsRemoved[actorsRemoved.Length - 1] = actorInQuestion
             Participants.RemoveAddedForm(actorInQuestion)
             actorInQuestion.RemoveFromFaction(MantellaConversationParticipantsFaction)
+            ; Their everyday lines would otherwise hold up the conversation. Not the NPC who spoke last: the next line waits for them to
+            ; finish first, then takes it off
+            if actorInQuestion != _lastNpcToSpeak
+                actorInQuestion.RemoveSpell(MantellaIsTalkingSpell)
+            endIf
             if _isWalkingOver ; Stops where they are if they were walking over
                 MantellaAdvancedAction_MoveTo walker = GetWalker()
                 if walker
@@ -2680,7 +2703,11 @@ EndFunction
 Function ClearParticipants()
     int i = 0
     While i < Participants.GetSize()
-        (Participants.GetAt(i) as Actor).RemoveFromFaction(MantellaConversationParticipantsFaction)
+        Actor participant = Participants.GetAt(i) as Actor
+        if participant
+            participant.RemoveFromFaction(MantellaConversationParticipantsFaction)
+            participant.RemoveSpell(MantellaIsTalkingSpell)
+        endIf
         i += 1
     EndWhile
     Participants.Revert()
@@ -2808,7 +2835,26 @@ int[] function UpdateNpcsInConversationArray()
     EndWhile
 endFunction
 
-int function buildActorSetting(Actor actorToBuild)  
+; For the voice effect: the game's ghost tags or the ghost glow. Not Actor.IsGhost(): quest scripts turn that on to make an NPC
+; unkillable (Serana keeps it for good after Auriel's Bow), and Daedric Princes and Gelebor have it from the start
+bool function IsAGhost(Actor actorToCheck)
+    Keyword ghostTag = Game.GetFormFromFile(0x000D205E, "Skyrim.esm") as Keyword ; ActorTypeGhost
+    if ghostTag && actorToCheck.HasKeyword(ghostTag)
+        return true
+    endIf
+    Keyword dawnguardGhostTag = Game.GetFormFromFile(0x0000A2B4, "Dawnguard.esm") as Keyword ; DLC1LD_Ghost (Katria)
+    if dawnguardGhostTag && actorToCheck.HasKeyword(dawnguardGhostTag)
+        return true
+    endIf
+    MagicEffect ghostGlow = Game.GetFormFromFile(0x0005030E, "Skyrim.esm") as MagicEffect ; AbGhost, from GhostAbility
+    if ghostGlow && actorToCheck.HasMagicEffect(ghostGlow)
+        return true
+    endIf
+    MagicEffect collegeGhostGlow = Game.GetFormFromFile(0x0006A156, "Skyrim.esm") as MagicEffect ; MGAbGhost, from MGGhostAbility
+    return collegeGhostGlow && actorToCheck.HasMagicEffect(collegeGhostGlow)
+endFunction
+
+int function buildActorSetting(Actor actorToBuild)
     int handle = SKSE_HTTP.createDictionary()
     SKSE_HTTP.setInt(handle, mConsts.KEY_ACTOR_BASEID, (actorToBuild.getactorbase() as form).getformid())
     SKSE_HTTP.setInt(handle, mConsts.KEY_ACTOR_REFID, (actorToBuild as form).getformid())
@@ -2819,7 +2865,7 @@ int function buildActorSetting(Actor actorToBuild)
     SKSE_HTTP.setString(handle, mConsts.KEY_ACTOR_RACE, actorToBuild.getrace())
     SKSE_HTTP.setInt(handle, mConsts.KEY_ACTOR_RELATIONSHIPRANK, actorToBuild.getrelationshiprank(PlayerRef))
     SKSE_HTTP.setString(handle, mConsts.KEY_ACTOR_VOICETYPE, actorToBuild.GetVoiceType())
-    SKSE_HTTP.setBool(handle, mConsts.KEY_ACTOR_ISGHOST, actorToBuild.IsGhost())
+    SKSE_HTTP.setBool(handle, mConsts.KEY_ACTOR_ISGHOST, IsAGhost(actorToBuild))
     if !isPlayerCharacter
         SKSE_HTTP.setBool(handle, mConsts.KEY_ACTOR_ISUNIQUE, actorToBuild.GetActorBase().IsUnique())
         ; A name a mod or quest gave this one person ("Njordunn the Fox, Whiterun Guard"). It has to differ from both the name the game

@@ -79,20 +79,14 @@ event OnNpcFollowActionReceived(Form speaker)
     endIf
     Actor aSpeaker = speaker as Actor
     if (aSpeaker)
-        if (aSpeaker.getrelationshiprank(PlayerRef) != 4)
-            ;Debug.Notification(actorName + " is willing to follow you.")
-            ;target.setrelationshiprank(caster, 4)
-            ;target.addtofaction(DunPlayerAllyFactionProperty)
-            ;target.addtofaction(PotentialFollowerFactionProperty)
-            Debug.Notification(aSpeaker.GetDisplayName() + " is following you.");gia
-            aSpeaker.SetFactionRank(repository.giafac_following, 1);gia
-            repository.gia_FollowerQst.reset();gia
-            repository.gia_FollowerQst.stop();gia
-            Utility.Wait(0.5);gia
-            repository.gia_FollowerQst.start();gia
-            aSpeaker.SetActorValue("WaitingForPlayer", 0)
-            aSpeaker.EvaluatePackage();gia
-        endif
+        Debug.Notification(aSpeaker.GetDisplayName() + " is following you.");gia
+        aSpeaker.SetFactionRank(repository.giafac_following, 1);gia
+        repository.gia_FollowerQst.reset();gia
+        repository.gia_FollowerQst.stop();gia
+        Utility.Wait(0.5);gia
+        repository.gia_FollowerQst.start();gia
+        aSpeaker.SetActorValue("WaitingForPlayer", 0)
+        aSpeaker.EvaluatePackage();gia
     endif
 endEvent
 

@@ -34,14 +34,11 @@ Function NpcFollow(Actor speaker)
     if (speaker)
         Debug.Notification(speaker.GetDisplayName() + " is following you.")
         speaker.SetActorValue("WaitingForPlayer", 0)
-
-        if (speaker.getrelationshiprank(PlayerRef) != 4)
-            speaker.SetFactionRank(repository.giafac_following, 1)
-            repository.gia_FollowerQst.reset()
-            repository.gia_FollowerQst.stop()
-            Utility.Wait(0.5)
-            repository.gia_FollowerQst.start()
-            speaker.EvaluatePackage()
-        endif
+        speaker.SetFactionRank(repository.giafac_following, 1)
+        repository.gia_FollowerQst.reset()
+        repository.gia_FollowerQst.stop()
+        Utility.Wait(0.5)
+        repository.gia_FollowerQst.start()
+        speaker.EvaluatePackage()
     endif
 EndFunction

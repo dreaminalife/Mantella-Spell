@@ -87,6 +87,7 @@ The chart ranks all 12; we only keep those that copy voices. September to Novemb
 | Inworld Realtime TTS-2 and TTS-2 Flash | Yes, from 5–15 s, on every plan including free | Not checked | Own file: its request style is its own, not OpenAI's |
 | Mistral Voxtral TTS | Yes, from about 3 s | 9 | Own file for copying voices |
 | MiniMax Speech 2.8 | Yes, from 10 s ($1.50 per voice) | Many | Own file; price per million characters differs between sources ($50 or $100) |
+| HeyGen Voice Turbo through OpenRouter | Yes, sent with every line; free on HeyGen Turbo Free (50 lines a day) | 39 | OpenRouter's file (Step 15), which takes any voice model OpenRouter has |
 
 To make Lydia sound like Lydia online, Mantella has to upload her game clip to the service once and reuse the voice it makes, and every service does that differently. That is why each online service needs its own file.
 
@@ -527,7 +528,7 @@ My view: cheap and worth doing in Step 1. Skyrim's made-up names (Dovahkiin, Thu
 
 SkyrimNet offers Fateless, one account that covers the AI model, voices, speech recognition and bard songs: one sign-up, one bill.
 
-My view: not now. The obvious route for Mantella is OpenRouter, which many players already use for the AI model, but it only offers ready voices, so it can't make Lydia sound like Lydia.
+My view: done in Step 15. Many players already use OpenRouter for the AI model, and its HeyGen models copy voices from a clip sent with each line, Turbo Free for free. So one OpenRouter key covers the AI model, Speech-to-Text and voices. OpenRouter's other voice models (ElevenLabs) only have ready voices, so they can't make Lydia sound like Lydia.
 
 ### Lesson 9: Hear and swap voice clips
 
@@ -566,7 +567,7 @@ Already in Mantella, so nothing to take: voicing each sentence as soon as it is 
 
 # The plan
 
-Thirteen steps, each usable on its own. Steps 1 to 4 build Part 2, Step 5 adds voice effects, starting with what reaches the most services for the least work: the shared part, then request styles. Pocket TTS, our pick for this PC, comes with Step 3 (Skyrim voices from the game) and Step 4 (its own file, with Mantella downloading and starting Kyutai's program).
+Fifteen steps, each usable on its own. Steps 1 to 4 build Part 2, Step 5 adds voice effects, starting with what reaches the most services for the least work: the shared part, then request styles. Pocket TTS, our pick for this PC, comes with Step 3 (Skyrim voices from the game) and Step 4 (its own file, with Mantella downloading and starting Kyutai's program).
 
 ## Step 1: Build the shared part
 
@@ -836,6 +837,24 @@ Why: HeyGen's free workspace keeps 10 voices. Once 10 voice types had spoken, ev
 
 Example: the player's HeyGen workspace holds 10 voices. In Whiterun an NPC with the Female Condescending voice type speaks for the first time. HeyGen says "10 of 10", Mantella counts 10 voices on the workspace, deletes Male Even Toned (last heard two days ago) and clones Female Condescending. The NPC the player is talking to and the follower keep their voices.
 
+## Step 15: OpenRouter
+
+Why: HeyGen ended Turbo Free on its own site on Nov 30, 2026, but OpenRouter still has it for free, and it copies voices there too. Many players already chat through OpenRouter, so they have the key. OpenRouter also has other voice models, and more will come.
+
+- [ ] **OpenRouter gets a part of its own** on the TTS page, like the other online services: a key, a **Model**, **Audio tags**, **Talking speed**, **Volume** and Settings Mantella doesn't have yet. The HeyGen section stays for HeyGen's own site.
+- [ ] **Any voice model OpenRouter has works**, with no Mantella update: the player types its name (elevenlabs/eleven-v3) and presses **Add**. Mantella asks OpenRouter about it first: a name OpenRouter doesn't know isn't added, and for one it knows Mantella keeps whether it copies voices and which voices of its own it has.
+- [ ] **Mantella's list has HeyGen's three models:** HeyGen Turbo Free (free), HeyGen Turbo ($4 per million characters) and HeyGen Voice 1 ($15). ElevenLabs is left out: on OpenRouter it only has 21 ready voices and can't copy game voices.
+- [ ] **Nothing is saved on any account.** A model that copies voices gets the voice's clips with every line: a minute of them, as for HeyGen's own section, joined into one small sound file (about 0.5 MB). So there are no voice slots to fill and nothing to delete. A model that doesn't copy voices speaks with its own voices.
+- [ ] **HeyGen's models use the HeyGen section's Similarity and Expressiveness** for the same model: Turbo Free and Turbo share Turbo's. Changing one in either section changes both, and a voice's own value on Voice Clips counts for both. On OpenRouter, Similarity doesn't clone anything again: the voice is copied fresh on every line anyway.
+- [ ] **Audio tags** work on HeyGen's models, the same sounds and moods as the HeyGen section. Another model gets its tags taken out of the line.
+- [ ] **The key:** OPENROUTER_SECRET_KEY.txt, the same one Speech-to-Text uses. Without it, Mantella uses the chat key, but only while the chat AI runs through OpenRouter. A key saved in any of the three boxes is used from the next line.
+- [ ] **Limits said plainly:** free models speak 20 lines a minute and 50 a day, or 1,000 a day once the player has bought $10 of credit. Over that, the backup voice speaks and the page says why. Check my key says whether the account is still on 50 a day.
+- [ ] Talking speed is applied by Mantella, never sent: HeyGen through OpenRouter refuses any speed but 1.
+- [ ] **Each line takes longer than on the other services**, because the voice is copied again every time: about 10 seconds for a short line with a minute of clips (7 with 15 seconds of clips). So OpenRouter waits up to 20 seconds for a short line and 40 for a long one before the backup voice speaks it.
+- [x] Live check (2026-12-03, Female Nord's 9 clips, a minute, on Turbo Free): every line spoke; all four Similarity values were taken; Expressiveness 0 and 1 gave different lines; Bram is a man's voice (about 117 Hz) and Nadine a woman's. Still to hear by ear: the [laugh], and how close the copy sounds.
+
+Example: Lydia's voice type is on OpenRouter with HeyGen Turbo Free, and Similarity is Very high in the HeyGen section. Lydia says "[laugh] I'm sworn to carry your burdens." OpenRouter gets the line with "[laughs]", a minute of Lydia's game lines, and HeyGen's settings `similarity: extra_high`, `expressiveness_boost: 0.5`, `language: en`. She sounds like Lydia, and nothing is saved on HeyGen or OpenRouter.
+
 # For developers
 
 ## Plain words to code names
@@ -1086,6 +1105,21 @@ A new DLL, MantellaVoiceClips (its own repo, set up like MantellaQuestChecks: Co
 - Qwen and Inworld have no `plan_is_full`, so `__make_room` never runs for them.
 - Tests: tests/tts/test_online_services.py (never a voice spoken in during the conversation; the oldest goes once the conversation ended and is cloned again later; no time saved counts as oldest), tests/tts/test_more_online_services.py (HeyGen makes room when its named limit is reached; deletes nothing when the workspace holds fewer than the limit).
 
+## OpenRouter (Step 15)
+
+- online_service.py: `OnlineCloneService` was split. `OnlineService(ClipVoiceService)` has what every online service has: the key (`_api_key` with the hooks `_read_key`, `_key_files`, `_key_changed(key)`), `model`, `style`, `_request_body`, `_check_model_refusal`, `_model_refusal`, `line_wait`, `why_not`, `is_ready`, `speak` (CantSpeak and connection handling, sent once more when cut) and the pause state as protected methods (`_pause`, `_pause_speaking`, `_unreachable`, `_tell`). `OnlineCloneService(OnlineService)` keeps cloning, voice IDs, refusals, making room and `VoiceGone` (its `speak` wraps the base's). The other six services are unchanged.
+- src/tts/openrouter.py: `OpenRouter(OnlineService)`. POST https://openrouter.ai/api/v1/audio/speech with `{model, input, response_format: "pcm"}` plus `input_references: [{"type": "input_audio", "input_audio": {"data": "data:audio/mpeg;base64,..."}}]` for a clip (no `voice`) or `voice` for a model's own voice, plus `provider.options.<maker>` from the maker's rules. Fields to send are merged in last (`merged`). `speed` and `instructions` are never sent. `prepare_voice` makes the MP3 (`clip_mp3`: `joined_clips`, PyAV libmp3lame, mono, 64 kbit/s); `ClipVoiceService.prepared_voice` keeps it per clip version. The answer `audio/pcm;rate=44100;channels=1` is written into a 16-bit WAV with the rate and channels from Content-Type; MP3 or WAV (a player's own `response_format`) is written as it is.
+- Answers: 401, 402, 403, 404 (no such model) and 429 (the free limits) are `CantSpeak` (speaking pauses for 5 minutes); 400 and 422 go to `_check_model_refusal`, else this line only; 5xx is a `RuntimeError`, tried again, then the backup. OpenRouter's `error.metadata.raw` is added to its message.
+- src/tts/openrouter_makers.py: `MakerRules(slug, tag_names, sounds, moods, shared_service, shared_settings, build_options)` and `rules_for(model_id)` by the part before `/`. `direct_model` strips `heygen/` and `:variant`. Only `heygen.OPENROUTER_RULES`: HeyGen's `TAG_NAMES`, and `_openrouter_options` sends `similarity` (`SIMILARITY`: medium, high, extra_high, max), `expressiveness_boost` and `language` (only in `HEYGEN_LANGUAGES`), each only when `HEYGEN_MODELS.resolve(direct_model).takes()` it.
+- voice_style.py: `ServiceStyle(config, service, model_id=None)` reads a fixed model's values; `set_page_value` writes the page control while the page shows that model, else the value kept for it in `<key>_model_settings`. `OpenRouterStyle` (from `style_for`) hands the maker's shared settings to `ServiceStyle(config, "HeyGen", direct_model)` in `settings`, `page_value`, `voice_own` and `set_voice_own`.
+- model_catalog.py: `OPENROUTER_MODELS = OpenRouterModels("OpenRouter", "openrouter", "heygen/heygen-voice-1-turbo:free")`. `resolve` adds `openrouter_audio_tags` to `skips` for a maker with no rules; `facts`/`save_facts` keep `openrouter_model_facts` (JSON by ID). data/voice_models.json: the three HeyGen models, voices nadine (female) and bram (male), clip_seconds 60, fill_seconds 45.
+- Add (online_voices_ui.py `ModelListUI`): `openrouter.model_facts(id)` asks GET /api/v1/audio/speech/models/<id without :variant> (no key needed; the `:free` ID answers 404). 404: not added. Else it keeps `{recording, voices, formats}`: `recording` when an `audio` input has `supported_inputs.references`. An added model that can't copy uses its first voice for everyone; one whose formats lack `pcm` asks for its first format.
+- The key: `stt_backends/keys.key_for_file(key_file, chat_service, llm_api)` (which `key_for` now uses), so OPENROUTER_SECRET_KEY.txt first and GPT_SECRET_KEY.txt only when `llm_api` is OpenRouter. `voice_setups.note_key_saved(file)`, called by `save_key_file` and by `keys.save_key` (the chat and Speech-to-Text boxes): OpenRouter watches both files through `_key_files`. Check my key: GET /api/v1/key, `is_free_tier` and `limit_remaining`.
+- Page: `SharedSettingsUI` (online_voices_ui.py) draws Similarity and Expressiveness under Settings for <model> for a model with rules, with "Shared with Turbo in the HeyGen section". A change there writes through `set_page_value` and moves the HeyGen control when it shows that model; a change in the HeyGen section moves this one.
+- Wiring: registry `VoiceServiceInfo("OpenRouter", ..., accepts_ipa=False, volume_setting="openrouter_volume", clip_seconds=60, fill_seconds=45, clip_lines=10)`; tts_definitions `OPENROUTER_GROUP` in `ONLINE_SERVICE_GROUPS` and `SERVICE_VOLUMES`. Settings: `openrouter_model`, `openrouter_audio_tags`, `openrouter_speed`, `openrouter_extra_request`, `openrouter_volume`, `openrouter_model_settings`, `openrouter_model_list`, `openrouter_model_facts`.
+- Checked live on 2026-12-03: cloning from a WAV clip on Turbo Free, `voice: "nadine"`, and `provider.options.heygen` reaching HeyGen (`expressiveness_boost` 0.5 accepted, 99 and "bogus" refused; `similarity` "high" accepted, "bogus" refused; a made-up option refused). Then through `OpenRouter.speak_with` with femalenord's 9 clips as MP3 (0.63 MB as a data URI, made in 0.7 s): medium, high, extra_high and max all answered 200; `expressiveness_boost` 0 and 1 gave different sound on a line with no tag; a line took 9 to 11 s (7 s with 2 clips, 0.7 s with `voice: "bram"`), hence `SHORT_LINE_WAIT = 20` and `LONGEST_LINE_WAIT = 40`. GET /api/v1/key answers `{is_free_tier, limit, limit_remaining, usage, ...}` under `data`. The model details page lists 24 voices and only `pcm`.
+- Tests: tests/tts/test_openrouter_voices.py (the clip as MP3 with every line, built-in voices, HeyGen's shared values and a voice's own, a language HeyGen doesn't speak, tags, a model with no rules, Fields to send, the WAV from raw sound, each refusal, the key and the chat key, a key saved while running, Check my key, Add, a fixed model's values), plus the OpenRouter lines in test_model_catalog.py, test_voice_page.py and tests/ui/test_tts_page.py.
+
 ## Not in scope
 
 - Fallout 4: not supported by this work. Its code paths stay as they are.
@@ -1098,7 +1132,7 @@ A new DLL, MantellaVoiceClips (its own repo, set up like MantellaQuestChecks: Co
 - Shrunk models (Q8, Q4, --quantize) for Pocket TTS: saves about 90 MB per language at a small, untested cost in sound.
 - Renting a graphics card (SkyrimNet): skipped, see the note under Step 5.
 - Emotion words for services other than Inworld: each joins later by declaring what it takes (Step 8).
-- One account for the AI model and voices (SkyrimNet's Fateless): the obvious route, OpenRouter, only offers ready voices, so it can't copy game voices.
+- OpenRouter's voice models other than HeyGen's on Mantella's list (ElevenLabs only has ready voices there): players add them by name. Rules for another maker's tags and settings come when one copies voices.
 - skyrimnet-pocket-tts as the Pocket TTS program: needs Python and PyTorch and a hand download of the model, speaks only English, errors instead of using a stand-in when a voice has no clip, has no licence, and can't list its voices for Mantella's XTTS option. Its good idea is kept: the server keeps a voice after one clip upload (the .safetensors cache). Pinning to the processor's fast cores is left out, since Skyrim wants those cores too.
 - Reusing sound made earlier for the same text (CHIM): NPC lines almost never repeat word for word.
 - Turning numbers into Japanese characters before speaking (CHIM): Pocket TTS doesn't speak Japanese.

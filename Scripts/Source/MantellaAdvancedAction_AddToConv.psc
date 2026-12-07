@@ -18,12 +18,13 @@ event OnNpcAddToConversationAdvancedActionReceived(Form speaker, Form conversati
     Actor[] found = new Actor[5]
     int foundCount = 0
 
-    ; Resolve each name to an Actor reference. Only people who are free to talk are called over: not dead, hostile, in combat, in a scene...
+    ; Resolve each name to an Actor reference. Only people who are free to talk are called over: not dead, hostile, in a scene...
+    ; Someone in a fight can be called over
     int i = 0
     While (i < sourceNames.Length) && (i < maxActors)
         Actor sourceActor = conversation.GetActorByName(sourceNames[i])
         if sourceActor && found.Find(sourceActor) < 0
-            string reason = MantellaActorChecks.UnavailableReason(sourceActor)
+            string reason = MantellaActorChecks.UnavailableReason(sourceActor, true)
             if reason == ""
                 Debug.Notification("Adding " + sourceNames[i] + " to conversation...")
                 found[foundCount] = sourceActor

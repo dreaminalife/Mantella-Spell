@@ -7,19 +7,29 @@ float Function METER_UNITS() global ; Game units in a meter
 EndFunction
 
 ; Who can join by shouting: the nearest people who are free to talk and not in the conversation, at most Most People Listed, nearest first.
-; While the player watches an NPC Event (it runs in Shout from the start), the NPC Event's rules decide (FindNearbyForNpcEvent).
-; Otherwise the Shout Mode page's: Hearing Distance, Include Followers and Must Be in Sight
+; People in a fight count: joining a running conversation is fine for them. While the player watches an NPC Event (it runs in Shout from
+; the start), the NPC Event's rules decide (FindNearbyForNpcEvent). Otherwise the Shout Mode page's: Hearing Distance, Include Followers
+; and Must Be in Sight
 Actor[] Function FindNearby(MantellaRepository repository, MantellaConversation conversation) global
     if IsWatchingNpcEvent(conversation)
-        return FindNearbyForNpcEvent(repository, conversation)
+        return FindNearbyForNpcEvent(repository, conversation, true)
     endIf
-    return FindNearbyWith(repository, conversation, repository.shoutHearingDistance, !repository.shoutExcludeFollowers, repository.shoutRequireLineOfSight, repository.shoutMaxListed)
+    return FindNearbyWith(repository, conversation, repository.shoutHearingDistance, !repository.shoutExcludeFollowers, repository.shoutRequireLineOfSight, repository.shoutMaxListed, true)
+EndFunction
+
+; As FindNearby, by the same rules, and fills busy with the people who would be found but are busy (FindNearbyAndBusyWith)
+Actor[] Function FindNearbyAndBusy(MantellaRepository repository, MantellaConversation conversation, Actor[] busy) global
+    if IsWatchingNpcEvent(conversation)
+        return FindNearbyAndBusyWith(repository, conversation, repository.npcEventHearingDistance, repository.npcEventIncludeFollowers, false, repository.shoutMaxListed, busy, true)
+    endIf
+    return FindNearbyAndBusyWith(repository, conversation, repository.shoutHearingDistance, !repository.shoutExcludeFollowers, repository.shoutRequireLineOfSight, repository.shoutMaxListed, busy, true)
 EndFunction
 
 ; Who an NPC Event can be about, and who can join it while the player watches: within the NPC Event's Hearing Distance, followers only with
-; its Include Active Followers, at most the Shout Mode page's Most People Listed. Line of sight is not needed
-Actor[] Function FindNearbyForNpcEvent(MantellaRepository repository, MantellaConversation conversation) global
-    return FindNearbyWith(repository, conversation, repository.npcEventHearingDistance, repository.npcEventIncludeFollowers, false, repository.shoutMaxListed)
+; its Include Active Followers, at most the Shout Mode page's Most People Listed. Line of sight is not needed. People in a fight only with
+; allowInCombat: they can join an NPC Event that is running, but one doesn't start with them
+Actor[] Function FindNearbyForNpcEvent(MantellaRepository repository, MantellaConversation conversation, bool allowInCombat = false) global
+    return FindNearbyWith(repository, conversation, repository.npcEventHearingDistance, repository.npcEventIncludeFollowers, false, repository.shoutMaxListed, allowInCombat)
 EndFunction
 
 ; The player is watching an NPC Event, not in it
@@ -28,8 +38,15 @@ bool Function IsWatchingNpcEvent(MantellaConversation conversation) global
 EndFunction
 
 ; The nearest people within distanceMeters of the player who are free to talk and not in the conversation, at most maxCount (1 to 30), nearest first.
-; With requireLineOfSight, either the player sees them or they see the player
-Actor[] Function FindNearbyWith(MantellaRepository repository, MantellaConversation conversation, float distanceMeters, bool includeFollowers, bool requireLineOfSight, int maxCount) global
+; With requireLineOfSight, either the player sees them or they see the player. With allowInCombat, people in a fight count as free to talk
+Actor[] Function FindNearbyWith(MantellaRepository repository, MantellaConversation conversation, float distanceMeters, bool includeFollowers, bool requireLineOfSight, int maxCount, bool allowInCombat = false) global
+    return FindNearbyAndBusyWith(repository, conversation, distanceMeters, includeFollowers, requireLineOfSight, maxCount, PapyrusUtil.ActorArray(0), allowInCombat)
+EndFunction
+
+; As FindNearbyWith, and fills busy from the start, nearest first, with the people who would be found but are busy: in a scene
+; or in game dialogue with the player (MantellaActorChecks.IsBusyReason). They are there and can hear, but can't join now. Found in the same
+; pass, so it costs no second scan. At most as many as busy holds or maxCount, the rest of busy is left as it is
+Actor[] Function FindNearbyAndBusyWith(MantellaRepository repository, MantellaConversation conversation, float distanceMeters, bool includeFollowers, bool requireLineOfSight, int maxCount, Actor[] busy, bool allowInCombat = false) global
     Actor player = Game.GetPlayer()
     if maxCount < 1
         maxCount = 1
@@ -39,14 +56,27 @@ Actor[] Function FindNearbyWith(MantellaRepository repository, MantellaConversat
     Actor[] found = new Actor[30]
     float[] distances = new float[30]
     int count = 0
+    int busyMax = busy.Length
+    if busyMax > maxCount
+        busyMax = maxCount
+    endIf
+    float[] busyDistances = new float[30]
+    int busyCount = 0
     ; The scan's own keyword filter misses keywords that come from the race, like ActorTypeNPC, so it is checked here
     Keyword actorTypeNPC = Keyword.GetKeyword("ActorTypeNPC")
     Actor[] scanned = MantellaActorChecks.ScanCellActors(player, distanceMeters * METER_UNITS())
     int i = 0
     while i < scanned.Length
         Actor npc = scanned[i]
-        if npc.HasKeyword(actorTypeNPC) && WhyCantJoinWith(npc, repository, conversation, distanceMeters, includeFollowers, requireLineOfSight) == ""
-            count = MantellaWheel.InsertByDistance(found, distances, count, maxCount, npc, player.GetDistance(npc))
+        if npc.HasKeyword(actorTypeNPC)
+            string reason = MantellaActorChecks.UnavailableReason(npc, allowInCombat)
+            if reason == ""
+                if WhyCantJoinHere(npc, repository, conversation, distanceMeters, includeFollowers, requireLineOfSight) == ""
+                    count = MantellaWheel.InsertByDistance(found, distances, count, maxCount, npc, player.GetDistance(npc))
+                endIf
+            elseIf busyMax > 0 && MantellaActorChecks.IsBusyReason(reason) && WhyCantJoinHere(npc, repository, conversation, distanceMeters, includeFollowers, requireLineOfSight) == ""
+                busyCount = MantellaWheel.InsertByDistance(busy, busyDistances, busyCount, busyMax, npc, player.GetDistance(npc))
+            endIf
         endIf
         i += 1
     endWhile
@@ -60,21 +90,34 @@ Actor[] Function FindNearbyWith(MantellaRepository repository, MantellaConversat
 EndFunction
 
 ; Why the NPC can't join, or "" if they can, by the same rules as FindNearby. Sent to MantellaSoftware, which logs it, when the person
-; the Game Master picked can't be added
+; the Game Master picked can't be added. "in a scene" says which (MantellaActorChecks.DescribeUnavailable)
 string Function WhyCantJoin(Actor npc, MantellaRepository repository, MantellaConversation conversation) global
+    string reason
     if IsWatchingNpcEvent(conversation)
-        return WhyCantJoinWith(npc, repository, conversation, repository.npcEventHearingDistance, repository.npcEventIncludeFollowers, false)
+        reason = WhyCantJoinWith(npc, repository, conversation, repository.npcEventHearingDistance, repository.npcEventIncludeFollowers, false, true)
+    else
+        reason = WhyCantJoinWith(npc, repository, conversation, repository.shoutHearingDistance, !repository.shoutExcludeFollowers, repository.shoutRequireLineOfSight, true)
     endIf
-    return WhyCantJoinWith(npc, repository, conversation, repository.shoutHearingDistance, !repository.shoutExcludeFollowers, repository.shoutRequireLineOfSight)
+    if reason == "in a scene"
+        reason = MantellaActorChecks.DescribeUnavailable(npc, true)
+    endIf
+    return reason
 EndFunction
 
 ; Free to talk, not in the conversation, within distanceMeters, a follower only with includeFollowers and, with requireLineOfSight, in sight.
-; Stops at the first check that fails
-string Function WhyCantJoinWith(Actor npc, MantellaRepository repository, MantellaConversation conversation, float distanceMeters, bool includeFollowers, bool requireLineOfSight) global
-    string reason = MantellaActorChecks.UnavailableReason(npc)
+; With allowInCombat, people in a fight count as free to talk. Stops at the first check that fails
+string Function WhyCantJoinWith(Actor npc, MantellaRepository repository, MantellaConversation conversation, float distanceMeters, bool includeFollowers, bool requireLineOfSight, bool allowInCombat = false) global
+    string reason = MantellaActorChecks.UnavailableReason(npc, allowInCombat)
     if reason != ""
         return reason
-    elseIf conversation.Participants.HasForm(npc)
+    endIf
+    return WhyCantJoinHere(npc, repository, conversation, distanceMeters, includeFollowers, requireLineOfSight)
+EndFunction
+
+; WhyCantJoinWith without the checks of MantellaActorChecks.UnavailableReason: not in the conversation, a follower only with includeFollowers,
+; within distanceMeters and, with requireLineOfSight, in sight
+string Function WhyCantJoinHere(Actor npc, MantellaRepository repository, MantellaConversation conversation, float distanceMeters, bool includeFollowers, bool requireLineOfSight) global
+    if conversation.Participants.HasForm(npc)
         return "already in the conversation"
     elseIf !includeFollowers && MantellaActorChecks.IsActiveFollower(npc, repository)
         return "a follower (Include Followers is off)"

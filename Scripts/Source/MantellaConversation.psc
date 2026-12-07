@@ -58,6 +58,8 @@ bool _isShouting = false ; Shout (Conversation Wheel): anyone nearby can answer 
 Actor[] _shoutNearby ; Who was last found nearby
 int[] _shoutNearbyRefids ; Start with a 0 and an empty name, so they are never empty and "nobody nearby" still reaches the server
 string[] _shoutNearbyNames
+string[] _shoutBusyNames ; Nearby but busy (MantellaShout.FindNearbyAndBusy): they can hear, but can't join now. Sent with the nearby list
+string[] _shoutBusyReasons ; Why, in the same order, for the log
 string _shoutNearbyShown = "" ; The names last shown with Show Messages
 Form[] _shoutSentActors ; The people nearby whose full actor settings were sent, so the server has their bios and memories
 int[] _shoutSentHandles ; Their actor settings, in the same order. Someone who then joins uses them instead of being built again
@@ -579,8 +581,9 @@ Function EndEarlyTurn(bool isPlayersTurn)
     ; Otherwise the player still has the turn: the text box or the push-to-talk key works as usual from now on
 EndFunction
 
-function RequestContinueConversation(bool updateInGameEvents = false)
-    if(!_hasBeenStopped)    
+; Without buildNewNearby, the people nearby whose actor settings aren't built yet go with a later request (AddShoutValues)
+function RequestContinueConversation(bool updateInGameEvents = false, bool buildNewNearby = true)
+    if(!_hasBeenStopped)
         int handle = SKSE_HTTP.createDictionary()
         SKSE_HTTP.setString(handle, mConsts.KEY_REQUESTTYPE, mConsts.KEY_REQUESTTYPE_CONTINUECONVERSATION)
 
@@ -629,7 +632,7 @@ function RequestContinueConversation(bool updateInGameEvents = false)
             SKSE_HTTP.setBool(handle, mConsts.KEY_NPCEVENT_PLAYERNOTICEABLE, _npcEventPlayerNoticeable)
         endIf
 
-        AddShoutValues(handle)
+        AddShoutValues(handle, buildNewNearby)
 
         if repository.microphoneEnabled != microphoneEnabledLastKnownStatus
             if repository.microphoneEnabled
@@ -1125,6 +1128,8 @@ Function ClearShout()
     _shoutNearby = _noActors
     _shoutNearbyRefids = _noInts
     _shoutNearbyNames = _noStrings
+    _shoutBusyNames = _noStrings
+    _shoutBusyReasons = _noStrings
     _shoutNearbyShown = ""
     _shoutSentActors = _noForms
     _shoutSentHandles = _noInts
@@ -1139,13 +1144,55 @@ Function RefreshShoutNearby()
         return
     endIf
     bool byShoutRules = !MantellaShout.IsWatchingNpcEvent(self) ; As FindNearby decides it
-    SetShoutNearby(MantellaShout.FindNearby(repository, self))
+    Actor[] busy = new Actor[30]
+    Actor[] nearby = MantellaShout.FindNearbyAndBusy(repository, self, busy)
+    SetShoutNearbyAndBusy(nearby, busy)
     _isShoutNearbyByShoutRules = byShoutRules
 EndFunction
 
-; Keeps who is nearby, so requests attach it. Slow to work out: each check on a person in Papyrus waits for a frame
+; Someone picked who turned out busy, listed as busy straight away: the next scan may come after the next request
+Function AddShoutBusy(Actor npc, string reason)
+    string name = npc.GetDisplayName()
+    if !_shoutBusyNames || !_shoutBusyReasons || _shoutBusyNames.Length != _shoutBusyReasons.Length
+        _shoutBusyNames = Utility.CreateStringArray(0)
+        _shoutBusyReasons = Utility.CreateStringArray(0)
+    elseIf _shoutBusyNames.Find(name) >= 0
+        return
+    endIf
+    ; The place is worked out first: an index of "Length - 1" written in place stores the length (the compiler reuses one temporary)
+    int last = _shoutBusyNames.Length
+    _shoutBusyNames = Utility.ResizeStringArray(_shoutBusyNames, last + 1)
+    _shoutBusyNames[last] = name
+    _shoutBusyReasons = Utility.ResizeStringArray(_shoutBusyReasons, last + 1)
+    _shoutBusyReasons[last] = reason
+EndFunction
+
+; Keeps who is nearby, so requests attach it. Nobody is listed as busy until RefreshShoutNearby looks again
 Function SetShoutNearby(Actor[] nearby)
+    SetShoutNearbyAndBusy(nearby, PapyrusUtil.ActorArray(0))
+EndFunction
+
+; Keeps who is nearby, and who is nearby but busy (from the start of busy up to its first None), so requests attach them.
+; Slow to work out: each check on a person in Papyrus waits for a frame, and another thread can send a request meanwhile. So both
+; lists are built first and kept together at the end, and a request never pairs the people of one scan with the busy of another
+Function SetShoutNearbyAndBusy(Actor[] nearby, Actor[] busy)
     _isShoutNearbyByShoutRules = false ; Unless RefreshShoutNearby found it
+    int busyCount = 0
+    while busyCount < busy.Length && busy[busyCount]
+        busyCount += 1
+    endWhile
+    string[] busyNames = _noStrings
+    string[] busyReasons = _noStrings
+    if busyCount > 0
+        busyNames = Utility.CreateStringArray(busyCount)
+        busyReasons = Utility.CreateStringArray(busyCount)
+        int b = 0
+        while b < busyCount
+            busyNames[b] = busy[b].GetDisplayName()
+            busyReasons[b] = MantellaActorChecks.UnavailableReason(busy[b], true)
+            b += 1
+        endWhile
+    endIf
     if !nearby
         nearby = PapyrusUtil.ActorArray(0)
     endIf
@@ -1170,6 +1217,8 @@ Function SetShoutNearby(Actor[] nearby)
     _shoutNearby = nearby
     _shoutNearbyRefids = refids
     _shoutNearbyNames = names
+    _shoutBusyNames = busyNames
+    _shoutBusyReasons = busyReasons
     if repository.showShoutMessages && shown != _shoutNearbyShown
         if shown == ""
             Debug.Notification("Shout: nobody nearby")
@@ -1180,8 +1229,9 @@ Function SetShoutNearby(Actor[] nearby)
     _shoutNearbyShown = shown
 EndFunction
 
-; Sent with every continue and player input request
-Function AddShoutValues(int handle)
+; Sent with every continue and player input request. Without buildNewNearby, the nearest people not described yet whose actor settings
+; aren't built already are left for a later request (AddNewShoutActors)
+Function AddShoutValues(int handle, bool buildNewNearby = true)
     SKSE_HTTP.setBool(handle, mConsts.KEY_SHOUT_ENABLED, _isShouting)
     if !_isShouting
         return
@@ -1198,9 +1248,15 @@ Function AddShoutValues(int handle)
     int[] refids = _shoutNearbyRefids
     string[] names = _shoutNearbyNames
     Actor[] nearby = _shoutNearby
+    string[] busyNames = _shoutBusyNames
+    string[] busyReasons = _shoutBusyReasons
     SKSE_HTTP.setIntArray(handle, mConsts.KEY_SHOUT_NEARBY_REFIDS, refids)
     SKSE_HTTP.setStringArray(handle, mConsts.KEY_SHOUT_NEARBY_NAMES, names)
-    AddNewShoutActors(handle, nearby) ; Uses the actor settings the scan built
+    if busyNames && busyNames.Length > 0 && busyReasons && busyReasons.Length == busyNames.Length
+        SKSE_HTTP.setStringArray(handle, mConsts.KEY_SHOUT_BUSY_NAMES, busyNames)
+        SKSE_HTTP.setStringArray(handle, mConsts.KEY_SHOUT_BUSY_REASONS, busyReasons)
+    endIf
+    AddNewShoutActors(handle, nearby, buildNewNearby) ; Uses the actor settings the scan built
     if tookScan
         ClearPrebuiltActors() ; Kept with the people sent (AddShoutSent). Later requests build people fresh
     endIf
@@ -1220,8 +1276,10 @@ Function AddShoutSettings(int handle)
 EndFunction
 
 ; The full actor settings of the nearest people (Most People Described) who were not sent yet. The server puts their bios and memories in the Game Master's prompt.
-; The others nearby are only sent by name
-Function AddNewShoutActors(int handle, Actor[] nearby)
+; The others nearby are only sent by name. Without buildMissing, only those whose actor settings are built already are sent: building
+; someone takes about a second, and the request that brings people in by shouting holds up the reply. The rest go with the next request,
+; which the game sends while the first reply plays
+Function AddNewShoutActors(int handle, Actor[] nearby, bool buildMissing = true)
     if !nearby
         return
     endIf
@@ -1243,12 +1301,14 @@ Function AddNewShoutActors(int handle, Actor[] nearby)
         Actor npc = nearby[i]
         if npc && _shoutSentActors.Find(npc) < 0
             int built = BuiltHandle(npc) ; Built by the room scan while the player typed, by the NPC Event check, or for the pending event
-            if built == 0
+            if built == 0 && buildMissing
                 built = buildActorSetting(npc)
             endIf
-            handles[count] = built
-            count += 1
-            AddShoutSent(npc, built)
+            if built != 0
+                handles[count] = built
+                count += 1
+                AddShoutSent(npc, built)
+            endIf
         endIf
         i += 1
     endWhile
@@ -1365,6 +1425,12 @@ Function AddShoutActors(int[] refids)
             failedRefids[failCount] = refid
             failedReasons[failCount] = reason
             failCount += 1
+            if npc
+                string plainReason = MantellaActorChecks.UnavailableReason(npc, true)
+                if MantellaActorChecks.IsBusyReason(plainReason)
+                    AddShoutBusy(npc, plainReason)
+                endIf
+            endIf
             if repository.showShoutMessages
                 if npc
                     Debug.Notification("Shout: " + npc.GetDisplayName() + " can't join: " + reason)
@@ -1388,7 +1454,8 @@ Function AddShoutActors(int[] refids)
         _shoutAddFailedRefids = Utility.ResizeIntArray(failedRefids, failCount)
         _shoutAddFailedReasons = Utility.ResizeStringArray(failedReasons, failCount)
     endIf
-    RequestContinueConversation()
+    ; The first reply waits for this request. Who is newly among the nearest is described with the next one, while that reply plays
+    RequestContinueConversation(buildNewNearby = false)
 EndFunction
 
 ; Everyone joins in one step, as people the Game Master brought in by shouting: Private sends them away again. The next request carries them
@@ -1763,7 +1830,7 @@ Actor[] Function FindEventNearby(string kind)
             others = WithoutFollowers(others)
         endIf
     else
-        others = MantellaShout.FindNearbyWith(repository, self, repository.shoutHearingDistance, includeFollowers, repository.shoutRequireLineOfSight, repository.shoutMaxListed)
+        others = MantellaShout.FindNearbyWith(repository, self, repository.shoutHearingDistance, includeFollowers, repository.shoutRequireLineOfSight, repository.shoutMaxListed, true)
     endIf
     if kind != "random"
         return others
@@ -1831,7 +1898,7 @@ Event OnEventScan(int scanId)
     endIf
     _eventScanStartedId = scanId
     bool includeFollowers = repository.nearbyEventIncludeFollowers || repository.randomEventIncludeFollowers
-    Actor[] found = MantellaShout.FindNearbyWith(repository, self, repository.shoutHearingDistance, includeFollowers, repository.shoutRequireLineOfSight, repository.shoutMaxListed)
+    Actor[] found = MantellaShout.FindNearbyWith(repository, self, repository.shoutHearingDistance, includeFollowers, repository.shoutRequireLineOfSight, repository.shoutMaxListed, true)
     if scanId != _eventScanId
         return
     endIf

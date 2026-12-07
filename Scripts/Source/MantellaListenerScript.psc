@@ -1039,7 +1039,7 @@ Function OnNpcEventResult(int handle)
             if !npc
                 NoteNpcEventOutcome("can no longer start: someone in it isn't among the people nearby")
             elseIf !IsAvailableNpc(npc)
-                NoteNpcEventOutcome("can no longer start: " + npc.GetDisplayName() + " is " + MantellaActorChecks.UnavailableReason(npc))
+                NoteNpcEventOutcome("can no longer start: " + npc.GetDisplayName() + " is " + MantellaActorChecks.DescribeUnavailable(npc))
             else
                 NoteNpcEventOutcome("can no longer start: " + WhyNpcEventCantStart())
             endIf

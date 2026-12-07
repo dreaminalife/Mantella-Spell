@@ -38,13 +38,15 @@ Actor[] Function ScanCellActors(ObjectReference center, float radius) global
     return result
 EndFunction
 
-; Alive, awake, not hostile, not busy in a scene and free to talk
+; Alive, awake, not hostile, not in combat, not busy in a scene and free to talk
 bool Function IsAvailableNpc(Actor npc) global
     return UnavailableReason(npc) == ""
 EndFunction
 
-; Why the NPC can't talk right now, or "" if they are free to. The same checks as IsAvailableNpc, stopping at the first that fails
-string Function UnavailableReason(Actor npc) global
+; Why the NPC can't talk right now, or "" if they are free to. The same checks as IsAvailableNpc, stopping at the first that fails.
+; With allowInCombat, someone fighting is free to talk: they may join a conversation that is already running (Shout, the Game Master
+; bringing someone in, an event or an action calling someone over). Starting a conversation with them still waits until the fight is over
+string Function UnavailableReason(Actor npc, bool allowInCombat = false) global
     Actor player = Game.GetPlayer()
     if !npc
         return "gone"
@@ -60,16 +62,77 @@ string Function UnavailableReason(Actor npc) global
         return "bleeding out"
     elseIf npc.IsHostileToActor(player)
         return "hostile to the player"
-    elseIf npc.IsInCombat()
+    elseIf !allowInCombat && npc.IsInCombat()
         return "in combat"
-    endIf
-    ; In a scene, e.g. a bard performing a song: their Mantella lines wait behind the scene's, so the conversation stalls
-    if npc.GetCurrentScene()
-        return "in a scene"
-    elseIf npc.GetSleepState() == 3 ; 3 is asleep
+    elseIf npc.GetSleepState() == 3 ; 3 is asleep. Before the busy checks: someone asleep in a scene can't hear
         return "asleep"
+    endIf
+    ; Busy (IsBusyReason): there and can hear, but can't talk in a Mantella conversation right now
+    if npc.GetCurrentScene() ; E.g. a bard performing a song: their Mantella lines wait behind the scene's, so the conversation stalls
+        return "in a scene"
     elseIf npc.IsInDialogueWithPlayer()
         return "in game dialogue with the player"
+    endIf
+    return ""
+EndFunction
+
+; A reason from UnavailableReason that leaves the NPC there and able to hear: in a scene or in game dialogue with the player.
+; Shout lists them as busy, so the people talking know they are there. Not people in combat: Shout counts them as free to join
+bool Function IsBusyReason(string reason) global
+    return reason == "in a scene" || reason == "in game dialogue with the player"
+EndFunction
+
+; UnavailableReason, with which scene for "in a scene", for the log: "in a scene (scene 0001ABCD of quest MQ101, from Skyrim.esm)".
+; Slower than UnavailableReason, so only for someone who couldn't join, not for everyone a scan finds
+string Function DescribeUnavailable(Actor npc, bool allowInCombat = false) global
+    string reason = UnavailableReason(npc, allowInCombat)
+    if reason == "in a scene"
+        string details = SceneDetails(npc)
+        if details != ""
+            reason += " (" + details + ")"
+        endIf
+    endIf
+    return reason
+EndFunction
+
+; The scene the NPC is in: its form ID, the editor ID of the quest it belongs to, and the plugin it comes from. "" when not in one
+string Function SceneDetails(Actor npc) global
+    Scene current = npc.GetCurrentScene()
+    if !current
+        return ""
+    endIf
+    int sceneId = current.GetFormID()
+    string details = "scene " + FormIdHex(sceneId)
+    Quest owner = current.GetOwningQuest()
+    if owner
+        details += " of quest " + owner.GetID()
+    endIf
+    string plugin = PluginName(sceneId)
+    if plugin != ""
+        details += ", from " + plugin
+    endIf
+    return details
+EndFunction
+
+; The form ID as 8 hex digits, as xEdit and the console show it
+string Function FormIdHex(int formId) global
+    string digits = "0123456789ABCDEF"
+    string hex = ""
+    int shift = 28
+    while shift >= 0
+        hex += StringUtil.GetNthChar(digits, Math.LogicalAnd(Math.RightShift(formId, shift), 15))
+        shift -= 4
+    endWhile
+    return hex
+EndFunction
+
+; The plugin a form comes from, by the load order in its form ID. "" for forms made while playing (FF)
+string Function PluginName(int formId) global
+    int index = Math.RightShift(formId, 24)
+    if index < 254
+        return Game.GetModName(index)
+    elseIf index == 254 && Debug.GetVersionNumber() != "1.4.15.0" ; A light plugin. Not on VR, whose SKSE has no GetLightModName
+        return Game.GetLightModName(Math.LogicalAnd(Math.RightShift(formId, 12), 4095))
     endIf
     return ""
 EndFunction

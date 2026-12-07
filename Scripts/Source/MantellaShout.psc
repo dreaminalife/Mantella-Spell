@@ -39,9 +39,9 @@ Actor[] Function FindNearbyWith(MantellaRepository repository, MantellaConversat
     Actor[] found = new Actor[30]
     float[] distances = new float[30]
     int count = 0
-    ; ScanCellNPCs' own keyword filter misses keywords that come from the race, like ActorTypeNPC, so it is checked here
+    ; The scan's own keyword filter misses keywords that come from the race, like ActorTypeNPC, so it is checked here
     Keyword actorTypeNPC = Keyword.GetKeyword("ActorTypeNPC")
-    Actor[] scanned = MiscUtil.ScanCellNPCs(player, distanceMeters * METER_UNITS())
+    Actor[] scanned = MantellaActorChecks.ScanCellActors(player, distanceMeters * METER_UNITS())
     int i = 0
     while i < scanned.Length
         Actor npc = scanned[i]

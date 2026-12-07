@@ -296,7 +296,7 @@ Actor[] Function FindNearbyCompanions(MantellaRepository repository, MantellaCon
     int count = 0
     Actor npc
 
-    Actor[] scanned = MiscUtil.ScanCellNPCs(player, range)
+    Actor[] scanned = MantellaActorChecks.ScanCellActors(player, range)
     int i = 0
     while i < scanned.Length
         npc = scanned[i]

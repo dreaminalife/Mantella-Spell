@@ -62,9 +62,9 @@ Actor[] Function FindNearbyAndBusyWith(MantellaRepository repository, MantellaCo
     endIf
     float[] busyDistances = new float[30]
     int busyCount = 0
-    ; The scan's own keyword filter misses keywords that come from the race, like ActorTypeNPC, so it is checked here
+    ; The search finds creatures too. Only people count: ActorTypeNPC, which comes from the race
     Keyword actorTypeNPC = Keyword.GetKeyword("ActorTypeNPC")
-    Actor[] scanned = MantellaActorChecks.ScanCellActors(player, distanceMeters * METER_UNITS())
+    Actor[] scanned = MantellaActorChecks.FindNearbyActors(player, distanceMeters * METER_UNITS())
     int i = 0
     while i < scanned.Length
         Actor npc = scanned[i]

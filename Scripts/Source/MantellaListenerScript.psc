@@ -649,9 +649,9 @@ Function FindInitiativeCandidates()
     float[] otherDistances = new float[10]
     int otherCount = 0
 
-    ; The scan's own keyword filter misses keywords that come from the race, like ActorTypeNPC, so it is checked here
+    ; The search finds creatures too. Only people count: ActorTypeNPC, which comes from the race
     Keyword actorTypeNPC = Keyword.GetKeyword("ActorTypeNPC")
-    Actor[] found = MantellaActorChecks.ScanCellActors(PlayerRef, ConvertMeterToGameUnits(repository.npcInitiativeMaxDistance))
+    Actor[] found = MantellaActorChecks.FindNearbyActors(PlayerRef, ConvertMeterToGameUnits(repository.npcInitiativeMaxDistance))
     Actor npc
     int i = 0
     while i < found.Length

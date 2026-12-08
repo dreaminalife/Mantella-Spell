@@ -601,6 +601,14 @@ Function WheelFinished()
     _isWheelOpen = false
 EndFunction
 
+; On VR with the hotkey on a controller button, the wheel stays open after the button is let go: pressing it again closes it.
+; A VR player reported that the wheel closed at once while the controller button was still held (a keyboard key worked). Most
+; likely Input.IsKeyPressed can't see VR controller buttons, or the game reports the button let go when the menu opens. Not
+; checked against SKSE VR's source, which isn't published. Keyboard keys are below 256, VR controller buttons above
+bool Function WheelStaysOpen()
+    return IsVR() && MantellaWheelHotkey >= 256
+EndFunction
+
 bool Function IsMantellaHotkey(int keyCode)
     return keyCode == MantellaStartHotkey || keyCode == MantellaListenerTextHotkey || keyCode == MantellaEndHotkey || keyCode == MantellaCustomGameEventHotkey || keyCode == MantellaRadiantHotkey || keyCode == MantellaInterruptHotkey || keyCode == MantellaNpcInitiativeHotkey || keyCode == MantellaNpcEventHotkey || keyCode == MantellaWheelHotkey || keyCode == MantellaShowHotkey
 EndFunction
@@ -610,7 +618,7 @@ Event OnWheelShown(string eventName, string strArg, float numArg, Form sender)
     if !_isWheelOpen
         return
     endIf
-    if _wheelChoice < 0 && !Input.IsKeyPressed(MantellaWheelHotkey)
+    if _wasWheelCancelled || (_wheelChoice < 0 && !WheelStaysOpen() && !Input.IsKeyPressed(MantellaWheelHotkey))
         CloseWheel()
         return
     endIf
@@ -699,6 +707,9 @@ Event OnKeyUp(int KeyCode, float HoldTime)
         return
     endIf
     if KeyCode == MantellaWheelHotkey
+        if WheelStaysOpen()
+            return ; Closed by pressing the button again (OnKeyDown), picking an option or the menu's own back button
+        endIf
         CloseWheel() ; Let go without a choice, or after picking with Activate in case the wheel didn't close itself
     elseIf _wheelChoice >= 0
         return
@@ -709,6 +720,13 @@ Event OnKeyUp(int KeyCode, float HoldTime)
 EndEvent
 
 Event OnKeyDown(int KeyCode)
+    ; Before the menu check below: the wheel is a menu
+    if KeyCode == MantellaWheelHotkey && _isWheelOpen && WheelStaysOpen()
+        if !_wasWheelCancelled
+            CloseWheel() ; Keeps a choice made with Activate, in case the wheel didn't close itself
+        endIf
+        return
+    endIf
     ;this function was previously in MantellaListener Script back in Mantella 0.9.2
 	;this ensures the right key is pressed and only activated while not in menu mode
     if !utility.IsInMenuMode()

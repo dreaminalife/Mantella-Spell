@@ -1,12 +1,22 @@
 Scriptname MantellaActorChecks Hidden
 {Checks on NPCs shared by NPC Initiative, NPC Events and the Conversation Wheel}
 
-; The living actors in center's cell within radius game units (0 for the whole cell), as MiscUtil.ScanCellNPCs gives them.
-; ScanCellNPCs in PapyrusUtil VR (an old 3.6b build) crashes the game at once, as VR players report. So on VR the cell's actors are
-; gone through one by one with SKSE VR's own functions.
-; PapyrusUtil's published source measures distance as dx + dy + dz, a little stricter than the straight line used here, so VR may
-; find a few more people near the edge of the radius
-Actor[] Function ScanCellActors(ObjectReference center, float radius) global
+; The living actors near center within radius game units. Callers pass the player as center, and the player may or may not be in
+; the result, so they check for it. The settings never give a radius of 0 (0 would mean any distance, or the whole cell below).
+; They come from SKSE_HTTP.GetNearbyActors: the game's own list of actors around the player, which outdoors also has the people in
+; the neighbouring cells, measured in a straight line. With an older SKSE_HTTP.dll that doesn't have it:
+; - not VR: MiscUtil.ScanCellNPCs. Its published source only looks in center's own cell, so outdoors people just across a cell
+;   border are missed, and it measures distance as dx + dy + dz, so people standing diagonally are found at about 0.7 of the radius
+; - VR: ScanCellNPCs in PapyrusUtil VR (an old 3.6b build) crashes the game at once, as VR players report. So the cell's actors
+;   are gone through one by one with SKSE VR's own functions, which also only sees center's own cell
+Actor[] Function FindNearbyActors(ObjectReference center, float radius) global
+    if SKSE_HTTP.HasNearbyActors()
+        Actor[] nearby = SKSE_HTTP.GetNearbyActors(center, radius)
+        if !nearby ; Nobody: the game may hand back no array at all
+            return PapyrusUtil.ActorArray(0)
+        endIf
+        return nearby
+    endIf
     if Debug.GetVersionNumber() != "1.4.15.0" ; Not VR, the same test as MantellaRepository.IsVR
         return MiscUtil.ScanCellNPCs(center, radius)
     endIf
@@ -14,12 +24,15 @@ Actor[] Function ScanCellActors(ObjectReference center, float radius) global
     if !here
         return PapyrusUtil.ActorArray(0)
     endIf
-    int total = here.GetNumRefs(62) ; 62 is FormType.kCharacter, an actor placed in the world
+    ; 43 is FormType.kNPC. SKSE's filter compares the type of each reference's base form, not of the reference itself: an actor in the
+    ; world is a kCharacter (62) reference whose base form is a kNPC. With 62 nobody was ever found, so NPC Initiative always said
+    ; "no NPCs nearby" on VR
+    int total = here.GetNumRefs(43)
     Actor[] found = PapyrusUtil.ActorArray(total)
     int count = 0
     int i = 0
     while i < total
-        Actor npc = here.GetNthRef(i, 62) as Actor
+        Actor npc = here.GetNthRef(i, 43) as Actor
         ; Distance first: most actors of a big outdoor cell are far away, and each check takes the game a moment.
         ; Disabled ones are left to the callers' checks, as ScanCellNPCs leaves them in
         if npc && (npc as ObjectReference) != center && (radius <= 0.0 || center.GetDistance(npc) <= radius) && !npc.IsDead()

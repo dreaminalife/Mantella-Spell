@@ -64,3 +64,12 @@ VoiceType Function GetVoiceType(Actor actor) global native
 Function SetVoiceType(Actor actor, VoiceType voice) global native
 VoiceType Function GetRaceDefaultVoiceType(Actor actor) global native
 Function SetRaceDefaultVoiceType(Actor actor, VoiceType voice) global native
+
+;/  The living actors within radius game units of center (0 for any distance), in the same interior or worldspace, without the
+    player. Outdoors it also finds people in the neighbouring cells. Needs an SKSE_HTTP.dll that has it: check HasNearbyActors first
+/;
+Actor[] Function GetNearbyActors(ObjectReference center, Float radius) global native
+
+;/  True when this SKSE_HTTP.dll has GetNearbyActors. An older one returns false, as the function is unknown to it
+/;
+Bool Function HasNearbyActors() global native

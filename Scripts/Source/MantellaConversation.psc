@@ -61,6 +61,7 @@ string[] _shoutNearbyNames
 string[] _shoutBusyNames ; Nearby but busy (MantellaShout.FindNearbyAndBusy): they can hear, but can't join now. Sent with the nearby list
 string[] _shoutBusyReasons ; Why, in the same order, for the log
 string _shoutNearbyShown = "" ; The names last shown with Show Messages
+bool _hasShownShoutNearby = false ; Show Messages showed who is nearby since Shout was cleared. Without it, the first "nobody nearby" was never shown
 Form[] _shoutSentActors ; The people nearby whose full actor settings were sent, so the server has their bios and memories
 int[] _shoutSentHandles ; Their actor settings, in the same order. Someone who then joins uses them instead of being built again
 bool _isShoutNearbyByShoutRules = false ; _shoutNearby was found with the Shout Mode page's rules, so a Nearby or Random Event can use it instead of scanning
@@ -1131,6 +1132,7 @@ Function ClearShout()
     _shoutBusyNames = _noStrings
     _shoutBusyReasons = _noStrings
     _shoutNearbyShown = ""
+    _hasShownShoutNearby = false
     _shoutSentActors = _noForms
     _shoutSentHandles = _noInts
     _shoutAddFailedRefids = _noInts
@@ -1219,12 +1221,13 @@ Function SetShoutNearbyAndBusy(Actor[] nearby, Actor[] busy)
     _shoutNearbyNames = names
     _shoutBusyNames = busyNames
     _shoutBusyReasons = busyReasons
-    if repository.showShoutMessages && shown != _shoutNearbyShown
+    if repository.showShoutMessages && (shown != _shoutNearbyShown || !_hasShownShoutNearby)
         if shown == ""
             Debug.Notification("Shout: nobody nearby")
         else
             Debug.Notification("Shout: nearby: " + shown)
         endIf
+        _hasShownShoutNearby = true
     endIf
     _shoutNearbyShown = shown
 EndFunction

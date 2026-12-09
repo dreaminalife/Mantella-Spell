@@ -82,6 +82,7 @@ Event OnPlayerLoadGame()
     SendVoiceClipsSaveLoaded()
     repository.SendHeardLinesSettings()
     WarnOldVanillaDialogue()
+    WarnPapyrusUtilNotLoaded()
     RegisterForModEvent("Mantella_NpcInitiativeHotkey", "OnNpcInitiativeHotkey")
     RegisterForModEvent("Mantella_NpcEventHotkey", "OnNpcEventHotkey")
     RegisterForModEvent("Mantella_EventTest", "OnEventTest")
@@ -114,6 +115,15 @@ EndEvent
 Function WarnOldVanillaDialogue()
     if repository.IsOldVanillaDialogueInstalled()
         Debug.MessageBox("The old Mantella Vanilla Dialogue mod is still installed. Mantella now does its job itself, so NPCs would hear every line twice. Please uninstall that mod.")
+    endIf
+EndFunction
+
+; Once per load, while PapyrusUtil's DLL isn't loaded: then every search for people nearby finds nobody (Shout, NPC Events, NPC Initiative,
+; the wheel's Companions), and nothing else says why. Mostly an old copy from another mod overwriting the right one (PapyrusUtil's
+; Nexus page names Campfire and Simply Knock), which SKSE skips on a newer game. A function of an SKSE plugin that isn't loaded gives 0
+Function WarnPapyrusUtilNotLoaded()
+    if PapyrusUtil.GetVersion() <= 0
+        Debug.MessageBox("Mantella: PapyrusUtil isn't working, so Mantella can't find the people around you. Install the PapyrusUtil file for your Skyrim version, and make sure no other mod (such as Campfire or Simply Knock) overwrites its PapyrusUtil.dll.")
     endIf
 EndFunction
 

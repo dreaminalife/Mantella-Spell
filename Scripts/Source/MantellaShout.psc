@@ -46,12 +46,22 @@ EndFunction
 ; As FindNearbyWith, and fills busy from the start, nearest first, with the people who would be found but are busy: in a scene
 ; or in game dialogue with the player (MantellaActorChecks.IsBusyReason). They are there and can hear, but can't join now. Found in the same
 ; pass, so it costs no second scan. At most as many as busy holds or maxCount, the rest of busy is left as it is
+; With an SKSE_HTTP.dll that has FindPeopleNearby, it does all the checks in one call. Otherwise they are done here, in one pass, and each
+; check waits for the next frame: about 0.3 s a person, so 24 people in a tavern took over 7 seconds
 Actor[] Function FindNearbyAndBusyWith(MantellaRepository repository, MantellaConversation conversation, float distanceMeters, bool includeFollowers, bool requireLineOfSight, int maxCount, Actor[] busy, bool allowInCombat = false) global
+    bool isTimingOn = conversation.IsTimingOn() ; Timings log at Full. Otherwise nothing is measured
+    float startedAt = 0.0
+    if isTimingOn
+        startedAt = Utility.GetCurrentRealTime()
+    endIf
     Actor player = Game.GetPlayer()
     if maxCount < 1
         maxCount = 1
     elseIf maxCount > 30
         maxCount = 30
+    endIf
+    if SKSE_HTTP.HasFindPeopleNearby()
+        return FindInPlugin(repository, conversation, player, distanceMeters, includeFollowers, requireLineOfSight, maxCount, busy, allowInCombat, isTimingOn, startedAt)
     endIf
     Actor[] found = new Actor[30]
     float[] distances = new float[30]
@@ -65,6 +75,10 @@ Actor[] Function FindNearbyAndBusyWith(MantellaRepository repository, MantellaCo
     ; The search finds creatures too. Only people count: ActorTypeNPC, which comes from the race
     Keyword actorTypeNPC = Keyword.GetKeyword("ActorTypeNPC")
     Actor[] scanned = MantellaActorChecks.FindNearbyActors(player, distanceMeters * METER_UNITS())
+    float listedAt = 0.0
+    if isTimingOn
+        listedAt = Utility.GetCurrentRealTime()
+    endIf
     int i = 0
     while i < scanned.Length
         Actor npc = scanned[i]
@@ -80,6 +94,16 @@ Actor[] Function FindNearbyAndBusyWith(MantellaRepository repository, MantellaCo
         endIf
         i += 1
     endWhile
+    if isTimingOn
+        int checksMs = conversation.MsSince(listedAt)
+        int eachMs = 0
+        if scanned.Length > 0
+            eachMs = checksMs / scanned.Length
+        endIf
+        conversation.AddTiming("Searching for people nearby: looked at " + scanned.Length + ", " + count + " can join, " + busyCount + " busy", conversation.MsSince(startedAt))
+        conversation.AddTiming("- the game's list of everyone within " + (distanceMeters as int) + " m", ((listedAt - startedAt) * 1000.0) as int)
+        conversation.AddTiming("- checking each of them (" + eachMs + " ms each)", checksMs)
+    endIf
     Actor[] result = PapyrusUtil.ActorArray(count)
     i = 0
     while i < count
@@ -87,6 +111,38 @@ Actor[] Function FindNearbyAndBusyWith(MantellaRepository repository, MantellaCo
         i += 1
     endWhile
     return result
+EndFunction
+
+; FindNearbyAndBusyWith with SKSE_HTTP.FindPeopleNearby: one call for who can join, and one for who is busy if busy has room
+Actor[] Function FindInPlugin(MantellaRepository repository, MantellaConversation conversation, Actor player, float distanceMeters, bool includeFollowers, bool requireLineOfSight, int maxCount, Actor[] busy, bool allowInCombat, bool isTimingOn, float startedAt) global
+    float radius = distanceMeters * METER_UNITS()
+    Actor[] found = SKSE_HTTP.FindPeopleNearby(player, radius, allowInCombat, includeFollowers, repository.giafac_Following, requireLineOfSight, conversation.Participants, maxCount, false)
+    if !found ; Nobody: the game may hand back no array at all
+        found = PapyrusUtil.ActorArray(0)
+    endIf
+    int busyMax = busy.Length
+    if busyMax > maxCount
+        busyMax = maxCount
+    endIf
+    int busyCount = 0
+    if busyMax > 0
+        Actor[] busyFound = SKSE_HTTP.FindPeopleNearby(player, radius, allowInCombat, includeFollowers, repository.giafac_Following, requireLineOfSight, conversation.Participants, busyMax, true)
+        if busyFound
+            busyCount = busyFound.Length
+            if busyCount > busyMax
+                busyCount = busyMax
+            endIf
+            int i = 0
+            while i < busyCount
+                busy[i] = busyFound[i]
+                i += 1
+            endWhile
+        endIf
+    endIf
+    if isTimingOn
+        conversation.AddTiming("Searching for people nearby, in SKSE_HTTP: " + found.Length + " can join, " + busyCount + " busy", conversation.MsSince(startedAt))
+    endIf
+    return found
 EndFunction
 
 ; Why the NPC can't join, or "" if they can, by the same rules as FindNearby. Sent to MantellaSoftware, which logs it, when the person
@@ -102,6 +158,15 @@ string Function WhyCantJoin(Actor npc, MantellaRepository repository, MantellaCo
         reason = MantellaActorChecks.DescribeUnavailable(npc, true)
     endIf
     return reason
+EndFunction
+
+; WhyCantJoin for the people the Game Master picked, by the same rules, in one call with an SKSE_HTTP.dll that has it: 1 for each who can
+; join, 2 for each who can't. In Papyrus each check waited for a frame, about a quarter of a second a person. Empty with an older DLL
+int[] Function CheckCanJoin(Actor[] people, MantellaRepository repository, MantellaConversation conversation) global
+    if IsWatchingNpcEvent(conversation)
+        return SKSE_HTTP.CheckCanJoin(people, repository.npcEventHearingDistance * METER_UNITS(), true, repository.npcEventIncludeFollowers, repository.giafac_Following, false, conversation.Participants)
+    endIf
+    return SKSE_HTTP.CheckCanJoin(people, repository.shoutHearingDistance * METER_UNITS(), true, !repository.shoutExcludeFollowers, repository.giafac_Following, repository.shoutRequireLineOfSight, conversation.Participants)
 EndFunction
 
 ; Free to talk, not in the conversation, within distanceMeters, a follower only with includeFollowers and, with requireLineOfSight, in sight.
@@ -152,19 +217,39 @@ EndFunction
 Function SayToRoomOnce(MantellaRepository repository, MantellaConversation conversation) global
     string line = ""
     Actor[] nearby
+    Form[] builtActors
+    int[] builtHandles
+    int playerHandle = 0
+    bool isTimingOn = conversation.IsTimingOn() ; Timings log at Full. Otherwise nothing is measured
+    if isTimingOn
+        conversation.ClearTimings() ; Steps from before, such as NPC Event searches, aren't about this
+    endIf
     if !repository.microphoneEnabled
-        int scanId = conversation.StartRoomScan()
+        int scanId = conversation.StartRoomScan(true) ; With the player, whom the conversation starts with
         UIExtensions.InitMenu("UITextEntryMenu")
         UIExtensions.OpenMenu("UITextEntryMenu")
         line = UIExtensions.GetMenuResultString("UITextEntryMenu")
+        if isTimingOn
+            conversation.SetLineFinished()
+        endIf
         if line == "" || conversation.IsRunning() ; Cancelled, or something else started a conversation while the text box was open
             conversation.CancelRoomScan(scanId)
             return
         endIf
+        float waitStartedAt = 0.0
+        if isTimingOn
+            waitStartedAt = Utility.GetCurrentRealTime()
+        endIf
         if !conversation.FinishRoomScan(scanId)
             return ; Replaced by a newer Say
         endIf
+        if isTimingOn
+            conversation.AddTiming("Waiting for the room search after you pressed Enter", conversation.MsSince(waitStartedAt))
+        endIf
         nearby = conversation.GetRoomScanResult()
+        builtActors = conversation.Listener.RoomScanBuiltActors() ; Handed over after the start: starting the conversation quest resets its script's values
+        builtHandles = conversation.Listener.RoomScanBuiltHandles()
+        playerHandle = conversation.Listener.RoomScanPlayerHandle()
         if !nearby || nearby.Length == 0
             Debug.Notification("Nobody is around to hear you")
             return
@@ -178,6 +263,6 @@ Function SayToRoomOnce(MantellaRepository repository, MantellaConversation conve
     Actor[] actors = new Actor[1]
     actors[0] = Game.GetPlayer()
     conversation.Start()
-    conversation.SetRoomStart(line, nearby)
+    conversation.SetRoomStart(line, nearby, builtActors, builtHandles, playerHandle)
     conversation.StartConversation(actors)
 EndFunction

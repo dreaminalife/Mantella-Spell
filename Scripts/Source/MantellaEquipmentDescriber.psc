@@ -14,6 +14,7 @@ string property LeftHand = "lefthand" auto
 int[] _armorSlots
 string[] _constants
 string[] _spells
+int _lastSpellsLookedAt = 0 ; Timings log at Full: how many spells the last description listed (LastSpellsLookedAt)
 
 event OnInit()
     _armorSlots = new int[5]
@@ -30,7 +31,10 @@ event OnInit()
     _constants[4] = Amulet
 endEvent
 
-int Function AddEquipmentDescription(int handle, Actor actorToDescribeEquipmentOf, bool isPlayer, MantellaRepository repository)
+; With measure (the Timings log is at Full), returns how long the spells took, in milliseconds. 0 without measure, and for the player,
+; whose spells aren't described. base is the NPC's GetActorBase(), if the caller has it already. With an SKSE_HTTP.dll that has them,
+; what they wear and their spells are read in one call each: in Papyrus, each worn item and each spell they have took a frame or more
+int Function AddEquipmentDescription(int handle, Actor actorToDescribeEquipmentOf, bool isPlayer, MantellaRepository repository, bool measure = false, ActorBase base = None)
     int equipmentHandle = SKSE_HTTP.createDictionary()
     bool[] trackingOptions
     If (isPlayer)
@@ -38,6 +42,72 @@ int Function AddEquipmentDescription(int handle, Actor actorToDescribeEquipmentO
     else
         trackingOptions = GetTargetSlotTrackingOptions(repository)
     EndIf
+    if !AddEquipmentInPlugin(equipmentHandle, actorToDescribeEquipmentOf, trackingOptions)
+        AddEquipmentOneByOne(equipmentHandle, actorToDescribeEquipmentOf, trackingOptions)
+    endIf
+
+    ; Spells
+    int spellsMs = 0
+    if !(isPlayer)
+        float spellsStartedAt = 0.0
+        if measure
+            spellsStartedAt = Utility.GetCurrentRealTime()
+        endIf
+        if !base
+            base = actorToDescribeEquipmentOf.GetActorBase()
+        endIf
+        _spells = SKSE_HTTP.GetCastableSpellNames(actorToDescribeEquipmentOf, base, SPELL_CAP())
+        if !_spells || _spells.Length != SPELL_CAP() ; An older SKSE_HTTP.dll
+            _spells = GetSpellListFromActor(actorToDescribeEquipmentOf)
+        else
+            _lastSpellsLookedAt = CountListed(_spells)
+        endIf
+        SKSE_HTTP.setStringArray(equipmentHandle, "Spells", _spells)
+        if measure
+            spellsMs = ((Utility.GetCurrentRealTime() - spellsStartedAt) * 1000.0) as int
+        endIf
+    endIf
+
+    SKSE_HTTP.setNestedDictionary(handle, Equipment, equipmentHandle)
+    return spellsMs
+EndFunction
+
+; The most spells described
+int Function SPELL_CAP() global
+    return 20
+EndFunction
+
+int Function CountListed(string[] names)
+    int count = 0
+    while count < names.Length && names[count] != ""
+        count += 1
+    endWhile
+    return count
+EndFunction
+
+; What they wear and hold, in one call. False with an older SKSE_HTTP.dll, which doesn't have it
+bool Function AddEquipmentInPlugin(int equipmentHandle, Actor actorToDescribeEquipmentOf, bool[] trackingOptions)
+    string[] names = SKSE_HTTP.GetEquippedNames(actorToDescribeEquipmentOf, _armorSlots)
+    if !names || names.Length != 7
+        return false
+    endIf
+    int i = 0
+    while i < 5
+        if trackingOptions[i] && names[i] != ""
+            SKSE_HTTP.setString(equipmentHandle, _constants[i], names[i])
+        endIf
+        i += 1
+    endWhile
+    if trackingOptions[5] && names[5] != ""
+        SKSE_HTTP.setString(equipmentHandle, RightHand, names[5])
+    endIf
+    if trackingOptions[6] && names[6] != ""
+        SKSE_HTTP.setString(equipmentHandle, LeftHand, names[6])
+    endIf
+    return true
+EndFunction
+
+Function AddEquipmentOneByOne(int equipmentHandle, Actor actorToDescribeEquipmentOf, bool[] trackingOptions)
     int i = 0
     While (i < 5)
         if(trackingOptions[i])
@@ -63,15 +133,11 @@ int Function AddEquipmentDescription(int handle, Actor actorToDescribeEquipmentO
             SKSE_HTTP.setString(equipmentHandle, LeftHand, equippedWeapon.GetName())
         EndIf
     EndIf
+EndFunction
 
-    ; Spells
-    if !(isPlayer)
-        _spells = GetSpellListFromActor(actorToDescribeEquipmentOf)
-        SKSE_HTTP.setStringArray(equipmentHandle, "Spells", _spells)
-    endIf
-    
-
-    SKSE_HTTP.setNestedDictionary(handle, Equipment, equipmentHandle)
+; How many spells the last description listed (AddEquipmentDescription), for the Timings log at Full
+int Function LastSpellsLookedAt()
+    return _lastSpellsLookedAt
 EndFunction
 
 
@@ -104,24 +170,25 @@ EndFunction
 ; abilities, which are always on and can't be cast (other mods give NPCs many, mostly without a name), and hidden spells mods cast by
 ; script. Otherwise they take the places of the real spells, and the NPC is told it knows spells it can't cast
 string[] Function GetSpellListFromActor(actor currentActor)
-    int spellCap = 20
+    int spellCap = SPELL_CAP()
     string[] spellNames = Utility.CreateStringArray(spellCap) ; Places left empty are skipped by Mantella
     int spellIndex = 0
 
     int i = 0
     int actorSpellCount = currentActor.GetSpellCount()
+    ActorBase currentActorBase = currentActor.GetActorBase()
+    int actorBaseSpellCount = currentActorBase.GetSpellCount()
     while (i < actorSpellCount) && (spellIndex < spellCap)
         spellIndex = AddCastableSpell(currentActor.GetNthSpell(i), spellNames, spellIndex)
         i += 1
     endwhile
 
-    ActorBase currentActorBase = currentActor.GetActorBase()
     int j = 0
-    int actorBaseSpellCount = currentActorBase.GetSpellCount()
     while (j < actorBaseSpellCount) && (spellIndex < spellCap)
         spellIndex = AddCastableSpell(currentActorBase.GetNthSpell(j), spellNames, spellIndex)
         j += 1
     endwhile
+    _lastSpellsLookedAt = spellIndex
 
     return spellNames
 Endfunction

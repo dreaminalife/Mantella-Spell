@@ -92,6 +92,11 @@ string property KEY_SHOUT_BUSY_REASONS = "mantella_shout_busy_reasons" auto ; In
 string property KEY_SHOUT_MAXDESCRIBED = "mantella_shout_max_described" auto ; How many of the nearest people the Game Master gets the bios and memories of
 string property KEY_SHOUT_ADDFAILED_REFIDS = "mantella_shout_add_failed_refids" auto ; Who of the people asked for could not be added
 string property KEY_SHOUT_ADDFAILED_REASONS = "mantella_shout_add_failed_reasons" auto ; In the same order: why, for the log
+; Timings log at Full: how long the game's own steps took, sent with its next request (MantellaConversation.AddTimings)
+string property KEY_GAME_TIMINGS = "mantella_game_timings" auto ; What each step was, in the order they ended
+string property KEY_GAME_TIMINGS_MS = "mantella_game_timings_ms" auto ; In the same order: how long each took, in milliseconds
+string property KEY_GAME_LINE_READY_MS = "mantella_game_line_ready_ms" auto ; With the player's line, or the start that leads to it: milliseconds from Enter to the request being sent
+string property KEY_TIMINGS_FULL = "mantella_timings_full" auto ; In the init reply: the Timings log is at Full, so the game measures its steps. Otherwise it measures nothing
 string property KEY_REPLYTYPE_SHOUT_ADDACTOR = "mantella_shout_add_actor" auto
 string property KEY_SHOUT_ADDACTOR_REFIDS = "mantella_shout_add_actor_refids" auto ; Everyone the line was spoken to, added in one step
 string property KEY_SHOUT_UNAVAILABLE = "mantella_shout_unavailable" auto
@@ -116,6 +121,8 @@ string property KEY_QUESTCHECKS_RESULTS = "mantella_quest_check_results" auto
 
 string property KEY_STARTCONVERSATION_WORLDID = "mantella_worldid" auto
 string property KEY_STARTCONVERSATION_USENARRATOR = "mantella_use_narrator" auto
+string property KEY_STARTCONVERSATION_PLAYERLINE = "mantella_start_player_line" auto ; In the start of a conversation said to the room: the typed line, which MantellaSoftware takes as the player's first line right away
+string property KEY_STARTTAKESLINE = "mantella_start_takes_line" auto ; In the init reply: MantellaSoftware takes the line said to the room with the start
 string property KEY_CONTINUECONVERSATION_TOPICINFOFILE = "mantella_topicinfofile" auto
 
 ;Actors

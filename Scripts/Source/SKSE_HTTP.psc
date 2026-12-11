@@ -73,3 +73,66 @@ Actor[] Function GetNearbyActors(ObjectReference center, Float radius) global na
 ;/  True when this SKSE_HTTP.dll has GetNearbyActors. An older one returns false, as the function is unknown to it
 /;
 Bool Function HasNearbyActors() global native
+
+;/  The people near center who can join a conversation, nearest first, at most maxCount (1 to 30), in one call: people only (ActorTypeNPC),
+    within radius game units, never in exclude, followers only with includeFollowers (following: the faction of Mantella's follow action),
+    and with requireLineOfSight only those who see the player or whom the player sees. With busy false, the people free to talk (alive,
+    awake, not hostile, not in a fight unless allowInCombat, not in a scene or the game's dialogue with the player). With busy true, the
+    people who would be found but are in a scene or in the game's dialogue with the player. The same checks as MantellaActorChecks and
+    MantellaShout, which in Papyrus waited for a frame each. Needs an SKSE_HTTP.dll that has it: check HasFindPeopleNearby first
+/;
+Actor[] Function FindPeopleNearby(ObjectReference center, Float radius, Bool allowInCombat, Bool includeFollowers, Faction following, Bool requireLineOfSight, FormList exclude, Int maxCount, Bool busy) global native
+
+;/  True when this SKSE_HTTP.dll has FindPeopleNearby. An older one returns false, as the function is unknown to it
+/;
+Bool Function HasFindPeopleNearby() global native
+
+;/  People's details, one call each instead of one or more a person, spell or worn item: every call from Papyrus waits for a frame.
+    An older SKSE_HTTP.dll doesn't have them, and Papyrus gets an empty list or 0: each says how to tell
+/;
+
+;/  The names people are shown with (GetDisplayName), in the same order. As many as actors, so an empty list means an older DLL
+/;
+String[] Function GetDisplayNames(Actor[] actors) global native
+
+;/  Their form ids (GetFormID), in the same order. As many as actors, so an empty list means an older DLL
+/;
+Int[] Function GetFormIDs(Actor[] actors) global native
+
+;/  The spells actor can cast (as MantellaEquipmentDescriber.GetSpellListFromActor): their added spells first, then those of base,
+    their GetActorBase(). Always maxCount places, the ones left over empty, so an empty list means an older DLL
+/;
+String[] Function GetCastableSpellNames(Actor actor, ActorBase base, Int maxCount) global native
+
+;/  The names of what actor wears in each of slots (30 to 61, as GetEquippedArmorInSlot), then of the weapon in their right hand and
+    in their left hand (GetEquippedWeapon). "" where there is nothing. Always slots + 2 places, so an empty list means an older DLL
+/;
+String[] Function GetEquippedNames(Actor actor, Int[] slots) global native
+
+;/  MantellaConversation.IsAGhost in one call: 2 if a ghost, 1 if not, 0 from an older DLL
+/;
+Int Function GhostCheck(Actor actor) global native
+
+;/  The number people of the same name get in a conversation (MantellaConversation.AddActors): how many people in list are shown with
+    the same name as actor, actor included. At least 1, so 0 means an older DLL
+/;
+Int Function CountSameName(FormList list, Actor actor) global native
+
+;/  MantellaShout.WhyCantJoinWith for the people the Game Master picked, in one call: 1 for each who can join, 2 for each who can't.
+    Measured from the player, radius in game units, never someone in exclude. Why someone can't is left to WhyCantJoin. As many as
+    people, so an empty list means an older DLL
+/;
+Int[] Function CheckCanJoin(Actor[] people, Float radius, Bool allowInCombat, Bool includeFollowers, Faction following, Bool requireLineOfSight, FormList exclude) global native
+; The plain values of someone's actor settings, written into handle under keys (MantellaConversation.FullBasicsKeys), in one call.
+; 1 when done; 0 from an older SKSE_HTTP.dll, which doesn't have it
+Int Function FillActorBasics(Int handle, String[] keys, Actor actor, ActorBase base, ActorBase builtFrom, Faction participants) global native
+; Whether each person is in a fight, written under key into their actor settings (handles[i] is people[i]'s), in one call.
+; 1 when done; 0 from an older SKSE_HTTP.dll, which doesn't have it
+Int Function SetInCombatFlags(Int[] handles, Form[] people, String key) global native
+; The people nearby for NPC actions, in one call: a dictionary for each with their name and their distance from `from` in meters, set as
+; an array in handle if there is anyone. keys: the array, the name, the distance. 1 when done; 0 from an older SKSE_HTTP.dll
+Int Function FillNearbyForActions(Int handle, String[] keys, Actor[] people, ObjectReference from) global native
+; Outdoors, the weather (keys[0], with its form ID as text under keys[1] and Weather.GetClassification under keys[2]), and the hour of
+; the day under keys[3], written into handle in one call. An empty keys[0] leaves out the weather, an empty keys[3] the hour.
+; 1 when done; 0 from an older SKSE_HTTP.dll
+Int Function FillWeatherAndHour(Int handle, String[] keys, Actor player) global native

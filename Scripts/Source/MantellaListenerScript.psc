@@ -95,6 +95,7 @@ Event OnPlayerLoadGame()
         SendModEvent("Mantella_HeardLinesTest", "", heardLinesRun)
     endIf
     RegisterForModEvent(NPC_EVENT_BUILD_EVENT(), "OnNpcEventBuild")
+    RegisterForModEvent(MantellaConversation.ROOM_SCAN_EVENT(), "OnRoomScan")
     RegisterForMenu("Loading Menu")
     MantellaKillEvents.Register(self) ; Again here, in case this save never ran OnInit with it, or the extender was only just installed
     _lastCell = PlayerRef.GetParentCell()
@@ -239,7 +240,7 @@ event OnUpdate()
             MonitorNpcEvent()
         endIf
         if conversation.IsShouting() && !conversation.IsEnding()
-            conversation.RefreshShoutNearby() ; Who can join now. NPC Events run in Shout too
+            conversation.RefreshShoutNearby(true) ; Who can join now. NPC Events run in Shout too
         endIf
         if !conversation.IsEnding()
             conversation.RefreshStaleActors() ; Who was kept, not built again, by the last join or leave
@@ -1208,3 +1209,249 @@ Function NotifyNobodyComes()
     endIf
 EndFunction
 
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;  Room search and Timings    ;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+; Kept here for MantellaConversation, whose quest resets its script's values each time it starts. Saying something to the room searches
+; while the player types, before that quest starts, so what the search built was thrown away and everyone was built again at the start,
+; about a second each. The Timings log's switch and steps are kept here too, so measuring stays on and covers the search and the wait
+; after Enter. MantellaConversation's functions of the same names call these
+
+int _roomScanId = 0 ; Counts the room scans asked for. Cancelling the text box, or a newer scan, changes it, so the older scan stops and its result is unused
+int _roomScanStartedId = 0 ; The last room scan that began running
+int _roomScanDoneId = 0 ; The last room scan that finished
+Actor[] _roomScanNearby ; What the last finished room scan found, nearest first
+Form[] _roomBuiltActors ; The nearest of them (Most People Described), whose basics it built (MantellaConversation.buildNearbySetting)
+int[] _roomBuiltHandles ; Their basics, in the same order
+bool _roomScanWithPlayer = false ; The last scan asked for also builds the player's full actor settings: saying something typed to the room
+int _roomPlayerHandle = 0 ; The player's full actor settings the last finished scan built, for the start. 0 if it didn't
+Actor[] _noRoomActors ; Never assigned, so always None: the arrays above are cleared with these
+Form[] _noRoomForms
+int[] _noRoomInts
+
+bool _isTimingOn = false ; MantellaSoftware's Timings log is at Full, as its last init reply said. Otherwise nothing is measured
+string[] _timingSteps ; Timings log at Full: the game's steps since its last request, in the order they ended (AddTiming). 128 places
+int[] _timingMs ; How long each took, in milliseconds, in the same order
+int _timingCount = 0 ; How many of their places are used
+float _lineFinishedAt = 0.0 ; When the player pressed Enter on the line they say to the room, in real time
+bool _startTakesLine = false ; MantellaSoftware takes the line said to the room with the start, as its last init reply said. An older one waits for the player's turn
+
+; Finds who is nearby, and builds the basics of the nearest, on another thread: while the player types, or since Shout was switched on.
+; With withPlayer, also the player's full actor settings, which a conversation said to the room starts with. Returns the scan's id, for
+; FinishRoomScan or CancelRoomScan
+int Function StartRoomScan(bool withPlayer = false)
+    _roomScanId += 1
+    _roomBuiltActors = _noRoomForms
+    _roomBuiltHandles = _noRoomInts
+    _roomScanWithPlayer = withPlayer
+    _roomPlayerHandle = 0
+    RegisterForModEvent(MantellaConversation.ROOM_SCAN_EVENT(), "OnRoomScan") ; Again here, in case this save never registered it on load
+    int eventHandle = ModEvent.Create(MantellaConversation.ROOM_SCAN_EVENT())
+    if eventHandle
+        ModEvent.PushInt(eventHandle, _roomScanId)
+        ModEvent.Send(eventHandle)
+    endIf
+    return _roomScanId
+EndFunction
+
+Function CancelRoomScan(int scanId)
+    if scanId == _roomScanId
+        _roomScanId += 1
+    endIf
+EndFunction
+
+; Waits for the scan to finish. Returns false if a newer scan replaced it. If the scan never began (the event didn't arrive), it scans
+; here instead, without building anyone
+bool Function FinishRoomScan(int scanId)
+    float waited = 0.0
+    while _roomScanDoneId != scanId && scanId == _roomScanId && (_roomScanStartedId == scanId || waited < 2.0)
+        Utility.WaitMenuMode(0.1) ; Also counts while a menu is still open
+        waited += 0.1
+    endWhile
+    if scanId != _roomScanId
+        return false
+    endIf
+    if _roomScanDoneId != scanId
+        _roomScanDoneId = scanId ; So the scan doesn't run if it begins after all
+        _roomBuiltActors = _noRoomForms
+        _roomBuiltHandles = _noRoomInts
+        _roomPlayerHandle = 0
+        _roomScanNearby = MantellaShout.FindNearby(repository, conversation)
+    endIf
+    return true
+EndFunction
+
+bool Function IsRoomScanDone(int scanId)
+    return scanId != 0 && _roomScanDoneId == scanId && _roomScanId == scanId
+EndFunction
+
+Actor[] Function TakeRoomScanNearby()
+    Actor[] nearby = _roomScanNearby
+    _roomScanNearby = _noRoomActors
+    return nearby
+EndFunction
+
+; Kept until the next scan starts: saying something to the room takes them again after the conversation quest has started
+Form[] Function RoomScanBuiltActors()
+    return _roomBuiltActors
+EndFunction
+
+int[] Function RoomScanBuiltHandles()
+    return _roomBuiltHandles
+EndFunction
+
+int Function RoomScanPlayerHandle()
+    return _roomPlayerHandle
+EndFunction
+
+Event OnRoomScan(int scanId)
+    if scanId != _roomScanId || _roomScanDoneId == scanId
+        return
+    endIf
+    _roomScanStartedId = scanId
+    bool withPlayer = _roomScanWithPlayer
+    float startedAt = TimingNow()
+    Actor[] nearby = MantellaShout.FindNearby(repository, conversation)
+    int described = repository.shoutMaxCandidates
+    if described > nearby.Length
+        described = nearby.Length
+    endIf
+    if described < 0
+        described = 0
+    endIf
+    Form[] built = Utility.CreateFormArray(described)
+    int[] handles = Utility.CreateIntArray(described)
+    int i = 0
+    while i < described
+        if scanId != _roomScanId
+            return ; Cancelled while scanning
+        endIf
+        built[i] = nearby[i] as Form
+        handles[i] = conversation.buildNearbySetting(nearby[i])
+        i += 1
+    endWhile
+    int playerHandle = 0
+    if withPlayer && scanId == _roomScanId
+        playerHandle = conversation.buildActorSetting(PlayerRef)
+    endIf
+    if scanId != _roomScanId || _roomScanDoneId == scanId ; Cancelled, or FinishRoomScan gave up waiting and scanned itself
+        return
+    endIf
+    if _isTimingOn ; Before it is marked done, so the start request that waits for it carries this too
+        string what = "the search, and the basics of the nearest " + described
+        if withPlayer
+            what += " and your details"
+        endIf
+        AddTiming("Room search in total, while you typed or spoke: " + what, MsSince(startedAt))
+    endIf
+    _roomBuiltActors = built
+    _roomBuiltHandles = handles
+    _roomPlayerHandle = playerHandle
+    _roomScanNearby = nearby
+    _roomScanDoneId = scanId
+EndEvent
+
+; The real time now, for MsSince. 0 while the Timings log isn't at Full
+float Function TimingNow()
+    if !_isTimingOn
+        return 0.0
+    endIf
+    return Utility.GetCurrentRealTime()
+EndFunction
+
+; Milliseconds since startedAt (TimingNow). 0 if startedAt is 0: the Timings log wasn't at Full then
+int Function MsSince(float startedAt)
+    if startedAt <= 0.0
+        return 0
+    endIf
+    return ((Utility.GetCurrentRealTime() - startedAt) * 1000.0) as int
+EndFunction
+
+bool Function IsTimingOn()
+    return _isTimingOn
+EndFunction
+
+; From each init reply, which comes before the start request is built
+Function SetStartTakesLine(bool takesLine)
+    _startTakesLine = takesLine
+EndFunction
+
+bool Function StartTakesLine()
+    return _startTakesLine
+EndFunction
+
+; The steps are kept in arrays made once, and AddTiming and AddTimings change them without calling the game, so a step another thread
+; adds meanwhile (the room search, Shout's search every 5 seconds) can't come between them
+Function AddTiming(string step, int ms)
+    if !_isTimingOn
+        return
+    endIf
+    if !_timingSteps || !_timingMs
+        _timingSteps = new string[128]
+        _timingMs = new int[128]
+        _timingCount = 0
+    endIf
+    if _timingCount >= 128
+        ; Nothing was sent for a long time, e.g. NPC Event searches while no conversation runs. The older half goes: the newest are wanted
+        int i = 0
+        while i < 64
+            int from = i + 64 ; Worked out first, as the compiler can reuse one temporary for an index and a value
+            _timingSteps[i] = _timingSteps[from]
+            _timingMs[i] = _timingMs[from]
+            i += 1
+        endWhile
+        _timingCount = 64
+    endIf
+    int place = _timingCount
+    _timingSteps[place] = step
+    _timingMs[place] = ms
+    _timingCount = place + 1
+EndFunction
+
+; Puts the steps kept so far on the request, and forgets them
+Function AddTimings(int handle)
+    if !_isTimingOn || _timingCount <= 0 || !_timingSteps || !_timingMs
+        _timingCount = 0
+        return
+    endIf
+    ; Taken and emptied before calling the game, so a step added meanwhile goes with the next request instead of getting lost
+    string[] steps = _timingSteps
+    int[] times = _timingMs
+    int count = _timingCount
+    _timingSteps = new string[128]
+    _timingMs = new int[128]
+    _timingCount = 0
+    MantellaConstants consts = conversation.mConsts
+    SKSE_HTTP.setStringArray(handle, consts.KEY_GAME_TIMINGS, Utility.ResizeStringArray(steps, count))
+    SKSE_HTTP.setIntArray(handle, consts.KEY_GAME_TIMINGS_MS, Utility.ResizeIntArray(times, count))
+EndFunction
+
+Function ClearTimings()
+    _timingCount = 0
+EndFunction
+
+Function SetLineFinished()
+    _lineFinishedAt = TimingNow()
+EndFunction
+
+float Function LineFinishedAt()
+    return _lineFinishedAt
+EndFunction
+
+; The init reply says whether the Timings log is at Full. Switched on, it also measures what one step costs: ten clock readings in a row
+Function SetTimingOn(bool isOn)
+    if isOn && !_isTimingOn
+        _isTimingOn = true
+        float clockStartedAt = Utility.GetCurrentRealTime()
+        int i = 0
+        while i < 10
+            Utility.GetCurrentRealTime()
+            i += 1
+        endWhile
+        AddTiming("Measuring's own cost: reading the clock 10 times", MsSince(clockStartedAt))
+    endIf
+    _isTimingOn = isOn
+    if !isOn
+        _timingCount = 0
+    endIf
+EndFunction

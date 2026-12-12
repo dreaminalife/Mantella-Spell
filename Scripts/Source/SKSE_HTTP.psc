@@ -124,8 +124,16 @@ Int Function CountSameName(FormList list, Actor actor) global native
 /;
 Int[] Function CheckCanJoin(Actor[] people, Float radius, Bool allowInCombat, Bool includeFollowers, Faction following, Bool requireLineOfSight, FormList exclude) global native
 ; The plain values of someone's actor settings, written into handle under keys (MantellaConversation.FullBasicsKeys), in one call.
-; 1 when done; 0 from an older SKSE_HTTP.dll, which doesn't have it
+; With 16 keys, also the race, the relationship rank with the player, the voice type and whether they fight the player: then 2 when done.
+; 1 when done with 12 keys; 0 from an older SKSE_HTTP.dll, which doesn't have it, or takes only 12 keys
 Int Function FillActorBasics(Int handle, String[] keys, Actor actor, ActorBase base, ActorBase builtFrom, Faction participants) global native
+
+; Several people's actor settings in one call (MantellaConversation.BuildActorSettings): for each, a new dictionary with the plain values
+; (FillActorBasics, 16 keys), and under equipmentKeys[7] what they wear and hold (armorSlots under equipmentKeys[0] to [4], the right and
+; left hand under [5] and [6], where tracking says so: the 7 options for NPCs, then the 7 for the player) and, but for the player, the spells
+; they can cast under equipmentKeys[8] (spellCap places). 0 for someone leveled, or an empty place: Papyrus builds them. As many as people;
+; an empty list from an older SKSE_HTTP.dll, which doesn't have it
+Int[] Function BuildActorsDetails(Actor[] people, String[] basicsKeys, Faction participants, Int[] armorSlots, String[] equipmentKeys, Bool[] tracking, Int spellCap) global native
 ; Whether each person is in a fight, written under key into their actor settings (handles[i] is people[i]'s), in one call.
 ; 1 when done; 0 from an older SKSE_HTTP.dll, which doesn't have it
 Int Function SetInCombatFlags(Int[] handles, Form[] people, String key) global native
@@ -136,3 +144,10 @@ Int Function FillNearbyForActions(Int handle, String[] keys, Actor[] people, Obj
 ; the day under keys[3], written into handle in one call. An empty keys[0] leaves out the weather, an empty keys[3] the hour.
 ; 1 when done; 0 from an older SKSE_HTTP.dll
 Int Function FillWeatherAndHour(Int handle, String[] keys, Actor player) global native
+; MantellaActorChecks.UnavailableReason for each of people, in one call, as a number each (MantellaActorChecks.ReasonFromCode): 1 free
+; to talk, 2 gone, 3 the player, 4 disabled, 5 dead, 6 unconscious, 7 bleeding out, 8 hostile to the player, 9 in combat (only without
+; allowInCombat), 10 asleep, 11 in a scene, 12 in game dialogue with the player. As many as people, so an empty list means an older DLL
+Int[] Function GetUnavailableReasons(Actor[] people, Bool allowInCombat) global native
+; from.GetDistance(person) for each of people, in one call. The largest float for an empty place or someone in another interior or
+; worldspace. As many as people, so an empty list means an older DLL
+Float[] Function GetDistancesTo(ObjectReference from, Actor[] people) global native

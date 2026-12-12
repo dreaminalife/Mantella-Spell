@@ -86,10 +86,16 @@ bool property randomEventHideText auto
 ; Shout: switched on from the Conversation Wheel. See MantellaShout.
 ; Most People in Conversation, People Who Must Answer a Group Line and Newcomers Remember are Mantella's own settings (Conversation page)
 bool property showShoutMessages auto
-float property shoutHearingDistance auto ; Meters
-int property shoutMaxCandidates auto ; Most People Described: the nearest people the Game Master gets the bios and memories of
-int property shoutMaxListed auto ; Most People Listed: the nearest people the Game Master may pick, by name
-bool property shoutRequireLineOfSight auto
+; Who Can Join: Joining Distance, in meters. Kept under its old name (Hearing Distance decided both before), so saves keep their value.
+; Never more than Who Is Nearby's Hearing Distance (MantellaShout.JoinDistance)
+float property shoutHearingDistance auto
+int property shoutMaxCandidates auto ; Most People Described: of the people who can join, the nearest the Game Master gets the bios and memories of
+int property shoutMaxListed auto ; Most People Listed: the nearest people nearby, named to the NPCs. Those of them who can join, the Game Master may pick
+bool property shoutRequireLineOfSight auto ; Who Can Join: Must Be in Sight. Kept under its old name, so saves keep their value
+; Who Is Nearby: Hearing Distance, in meters: the people the NPCs know are around, who can't all join. 0 in a save from before it: then
+; Joining Distance is used (MantellaShout.NearbyDistance)
+float property shoutNearbyDistance auto
+bool property shoutNearbyRequireLineOfSight auto ; Who Is Nearby: Must Be in Sight. When on, joining needs it too
 ; Include Followers on the Shout Mode page, stored the other way round: false (the value of a save that never set it) lets followers join, as before
 bool property shoutExcludeFollowers auto
 
@@ -176,6 +182,7 @@ bool _isWheelOpen = false
 int _wheelPointedAt = 0 ; The place on the wheel pointed at now. It opens on place 0
 int _wheelChoice = -1 ; The place that was picked. -1 for none yet
 bool _wasWheelCancelled = false
+MantellaConversation _wheelEventScanConversation ; Set while the wheel is built when it shows Nearby and Random Event (SetWheelEventScan)
 int property LEFT_MOUSE_BUTTON = 256 autoReadonly
 
 
@@ -195,6 +202,17 @@ endEvent
 ; and add the corresponding default value here in a block corresponding to the version number like the examples below
 ; Doing it like this will only assign the defaul values to settings that haven't been initialised prior.
 function assignDefaultSettings(int lastVersion, bool isFirstInit = false)
+    If (lastVersion < 25 || isFirstInit)
+        ; Who Is Nearby starts as wide as joining was, so Shout finds the same people as before until the player changes it.
+        ; Once only: an older block runs again from MantellaMCM.OnConfigOpen, and the player's choice is kept
+        if shoutNearbyDistance == 0 ; Never 0 once set: its slider starts at 5
+            if shoutHearingDistance > 0
+                shoutNearbyDistance = shoutHearingDistance
+            else ; A new game: Joining Distance gets its default further down
+                shoutNearbyDistance = 20
+            endIf
+        endIf
+    EndIf
     ; Version 24 added NPCs Walk Over to Talk (NPCWalkOverOff). Stored the other way round, so it needs no default here
     If (lastVersion < 23 || isFirstInit)
         vanillaDialogueNearbyOverhear = true
@@ -579,6 +597,7 @@ Function OpenWheel()
     _wheelPointedAt = 0
     _wheelChoice = -1
     _wasWheelCancelled = false
+    _wheelEventScanConversation = None
     ; Left registered after the wheel closes: unregistering here could stop the next wheel, which may already be open by then.
     ; Every handler checks _isWheelOpen
     RegisterForModEvent("UIWheelMenu_SetOption", "OnWheelPointedAt")
@@ -623,7 +642,19 @@ Event OnWheelShown(string eventName, string strArg, float numArg, Form sender)
         return
     endIf
     FitWheelTexts()
+    ; After the texts: on another thread, who is nearby, in case Nearby or Random Event is picked. Started here, not while the
+    ; wheel is built, as its checks took frames before the wheel showed
+    MantellaConversation conversation = _wheelEventScanConversation
+    _wheelEventScanConversation = None
+    if conversation && _isWheelOpen && !_wasWheelCancelled
+        conversation.StartEventScan()
+    endIf
 EndEvent
+
+; The wheel shows Nearby and Random Event: the search for who is nearby starts once it is on screen (OnWheelShown)
+Function SetWheelEventScan(MantellaConversation conversation)
+    _wheelEventScanConversation = conversation
+EndFunction
 
 ; UIWheelMenu's text fields are small and cut off what doesn't fit: the labels on the wheel, the text below it and the name above it.
 ; They shrink it to fit instead, as UIExtensions' own follower wheel does for names. Then the texts are set again, so they are laid out

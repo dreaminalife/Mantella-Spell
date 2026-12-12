@@ -36,6 +36,11 @@ bool _hasBeenStopped = true
 ; or when a save made while it was being built is loaded (EndAfterSaveLoad ends it), sees that and isn't sent: what it built is gone by then
 int _startNumber = 0
 Actor _lastNpcToSpeak = None
+; Who spoke the last line out loud (never the narrator) and who they faced, so someone saying more than one sentence keeps facing the
+; same person (GetNpcToLookAt)
+Actor _lastLookSpeaker = None
+Actor _lastLookTarget = None
+bool _hasPlayerSpokenSince = false ; The player said something since the last NPC line: the next NPC faces the player
 string _lastSpeakerName = ""
 string _repeatingMessage = ""
 string _location = ""
@@ -58,8 +63,10 @@ bool _isShouting = false ; Shout (Conversation Wheel): anyone nearby can answer 
 Actor[] _shoutNearby ; Who was last found nearby
 int[] _shoutNearbyRefids ; Start with a 0 and an empty name, so they are never empty and "nobody nearby" still reaches the server
 string[] _shoutNearbyNames
-string[] _shoutBusyNames ; Nearby but busy (MantellaShout.FindNearbyAndBusy): they can hear, but can't join now. Sent with the nearby list
+string[] _shoutBusyNames ; Nearby but busy (MantellaShout.FindNearbyForShout): they can hear, but can't join now. Sent with the nearby list
 string[] _shoutBusyReasons ; Why, in the same order, for the log
+string[] _shoutCantJoinNames ; Nearby by the Shout Mode page's Who Is Nearby, free to talk, but Who Can Join keeps them out (MantellaShout.FindNearbyForShout). Sent with the nearby list
+string[] _shoutCantJoinReasons ; Why, in the same order, for the log
 string _shoutNearbyShown = "" ; The names last shown with Show Messages
 bool _hasShownShoutNearby = false ; Show Messages showed who is nearby since Shout was cleared. Without it, the first "nobody nearby" was never shown
 Form[] _shoutSentActors ; The people nearby whose actor settings were sent, so the server has their bios and memories
@@ -76,6 +83,8 @@ Form[] _prebuiltActors ; People whose full actor settings were built before the 
 int[] _prebuiltHandles ; Their actor settings, used by the start instead of building them again
 string[] _fullBasicsKeys ; The keys SKSE_HTTP.FillActorBasics writes for buildActorSetting (FullBasicsKeys). Made once a conversation and save load
 string[] _nearbyBasicsKeys ; The same for buildNearbySetting (NearbyBasicsKeys)
+bool _basicsWithoutExtras = false ; SKSE_HTTP.FillActorBasics took only 12 keys (an older SKSE_HTTP.dll): the race and the rest are asked for here
+bool _actorExtrasTrusted = false ; SKSE_HTTP's race and the rest were the game's own for enough people (MantellaListenerScript.ActorExtrasChecks)
 bool _isAddingByShout = false ; AddShoutActors is adding people: Shout's search every 5 seconds waits, as it slowed the adding down
 int _questChecksInstalled = 0 ; Whether MantellaQuestChecks.dll is loaded: 0 not asked yet, 1 yes, 2 no. Asked once a conversation and save load, not with every request
 int _heardLinesInstalled = 0 ; The same for MantellaHeardLines.dll
@@ -117,7 +126,9 @@ Form[] _eventPrebuiltActors ; People the pending event is about, built while the
 int[] _eventPrebuiltHandles ; Their actor settings, in the same order
 Form[] _shoutJoiners ; Who joined by shouting and is still in the conversation. Kept when Shout is switched off
 string _confirmPrivateText = "" ; The text for the message box of ConfirmPrivate while it is open. "" otherwise
-bool _holdForEventText = false ; An NPC Event's text is shown while its conversation starts: nobody speaks until the box is closed
+bool _holdForEventText = false ; An event's Show What Happened box is open: nobody speaks, and the player doesn't get the turn, until it is closed
+bool _isParticipantsQuestRestartDue = false ; People joined or left while an event's box was open: WaitForEventText restarts the quest once it is closed
+int _readingMs = 0 ; With the Timings log at Full: how long the game waited for the player to close an event's Show What Happened box. Sent with the next request, so the wait isn't the game's
 ; The player's turn before the start: with Automatic Greeting off the player speaks first, so they can type or speak while the game
 ; gathers the details for the start. What they said goes out once MantellaSoftware has the conversation (EndEarlyTurn)
 bool _isEarlyTurnPending = false ; This start can give the early turn, once MantellaSoftware's reply to the first request says the player speaks first
@@ -146,6 +157,7 @@ Function RegisterForConversationEvents()
     ; Made again with this load's MantellaVoiceClips.dll, installed or not. Kept in a save made while no conversation ran
     _fullBasicsKeys = _noStrings
     _nearbyBasicsKeys = _noStrings
+    _basicsWithoutExtras = false ; This load's SKSE_HTTP.dll may be newer
     _questChecksInstalled = 0
     _heardLinesInstalled = 0
     _isGatheringLineDetails = false ; A save made while the details for a line were gathered: nothing gathers them now
@@ -191,6 +203,13 @@ endEvent
 ; The next conversation is started by the NPC walking up to the player (NPC Initiative)
 Function SetNpcInitiative()
     _npcInitiative = true
+EndFunction
+
+; What the NPC Initiative check built moments ago: the player's and the chosen one's actor settings. The start uses them instead of building
+; them again, as an NPC Event's start does with its check's (SetNpcEventScan). Someone whose kept settings are no longer theirs is built anew
+Function SetNpcInitiativeBuilt(Form[] builtActors, int[] builtHandles)
+    _prebuiltActors = builtActors
+    _prebuiltHandles = builtHandles
 EndFunction
 
 ; The next conversation may start with more than one NPC
@@ -332,11 +351,13 @@ function StartConversation(Actor[] actorsToStartConversationWith)
     Actor[] npcEventNearby = _npcEventNearby
     _npcEventNearby = _noActors
     _isRoomFirstTurn = false
-    if !isRoomStart && !IsNpcEvent()
-        ClearPrebuiltActors() ; Only a room start and an NPC Event use them
+    if !isRoomStart && !isNpcInitiative && !IsNpcEvent()
+        ClearPrebuiltActors() ; Only a room start, NPC Initiative and an NPC Event use them
     endIf
-    if !isRoomStart && _isTimingOn
-        ClearTimings() ; Steps from before, such as NPC Event searches, aren't about this start. A room start keeps its room search
+    if !isRoomStart && !isNpcInitiative && !IsNpcEvent() && _isTimingOn
+        ; Steps from before aren't about this start. A room start keeps its room search, and NPC Initiative's and NPC Event's answers
+        ; their own steps, added just before (their checks' steps went with the checks)
+        ClearTimings()
     endIf
     float startedAt = TimingNow()
     _hasNpcEventMonitorValues = false
@@ -362,6 +383,9 @@ function StartConversation(Actor[] actorsToStartConversationWith)
     SKSE_HTTP.sendLocalhostHttpRequest(handle, repository.HttpPort, mConsts.HTTP_ROUTE_MAIN)
     
     AddActors(actorsToStartConversationWith)
+    if isNpcInitiative
+        ClearPrebuiltActors() ; Used by AddActors. Anyone who joins later is built fresh
+    endIf
 
     if(actorsToStartConversationWith.Length < 2 && !isRoomStart) ; Saying something to the room starts with only the player
         Debug.Notification("Not enough characters to start a conversation.")
@@ -435,7 +459,7 @@ function StartConversation(Actor[] actorsToStartConversationWith)
         return
     endIf
     if _isTimingOn
-        AddTiming("Getting the start ready", MsSince(startedAt))
+        AddTiming("Getting the start ready, putting the people in included", MsSince(startedAt))
         AddTiming("- the game's details for the start (location, weather, events, people nearby for actions)", contextMs)
         if isRoomStart || IsNpcEvent()
             AddTiming("- Shout's lists and the details of people nearby", shoutMs)
@@ -532,6 +556,11 @@ endEvent
 
 function ContinueConversation(string nextAction, int handle)
     ; Debug.Notification(nextAction)
+    ; An event's box is still open (OnConversationEventResult asked to go on as it opened): a line, the player's turn or the end waits until
+    ; it is closed. Adding whoever joins doesn't wait, so they are added and their first line is written while the player reads
+    if _holdForEventText && (nextAction == mConsts.KEY_REPLYTYPE_NPCTALK || nextAction == mConsts.KEY_REPLYTYPE_NPCACTION || nextAction == mConsts.KEY_REPLYTYPE_PLAYERTALK || nextAction == mConsts.KEY_REPLYTYPE_ENDCONVERSATION || nextAction == mConsts.KEY_REQUESTTYPE_TTS)
+        WaitForEventTextClosed(nextAction == mConsts.KEY_REPLYTYPE_NPCTALK || nextAction == mConsts.KEY_REPLYTYPE_NPCACTION)
+    endIf
     if _isShouting && SKSE_HTTP.getBool(handle, mConsts.KEY_SHOUT_UNAVAILABLE, false)
         ClearShout()
         Debug.Notification("Shout needs the Game Master model. Set it up in Mantella's settings")
@@ -559,9 +588,18 @@ function ContinueConversation(string nextAction, int handle)
         endif
         ;Debug.Notification("Conversation started.")
         ; An NPC Event's text is still being read. MantellaSoftware writes and voices the first line meanwhile, so it is ready once the box is closed
+        float holdStartedAt = TimingNow()
+        bool wasHeld = _holdForEventText
         while _holdForEventText
-            Utility.WaitMenuMode(0.1)
+            Utility.WaitMenuMode(0.02) ; Each look is about a frame, so the box closing is noticed at once
         endWhile
+        _readingMs = 0
+        if _isTimingOn
+            if wasHeld
+                _readingMs = MsSince(holdStartedAt)
+                AddTiming("Waiting while you read what happened (Show What Happened), before asking for the first line", _readingMs)
+            endIf
+        endIf
         RequestContinueConversation()
     elseIf(nextAction == mConsts.KEY_REPLYTYPE_NPCTALK)
         _npcLinesReceived += 1
@@ -732,6 +770,10 @@ function RequestContinueConversation(bool updateInGameEvents = false, bool build
                 endIf
                 AddTiming("- Shout's lists and the details of newcomers", shoutMs)
             endIf
+            if _readingMs > 0
+                SKSE_HTTP.setInt(handle, mConsts.KEY_GAME_READING_MS, _readingMs)
+                _readingMs = 0
+            endIf
             AddTimings(handle)
         endIf
         AddHeardLines(handle)
@@ -845,7 +887,12 @@ function NpcSpeak(Actor actorSpeaking, string lineToSay, Topic topicToUse, bool 
     actorSpeaking.Say(topicToUse, abSpeakInPlayersHead=isSpokenByNarrator)
     ; Debug.Trace((Utility.GetCurrentRealTime() - httpReceivedTime) + " seconds to start speaking", 2)
     If (!isSpokenByNarrator)
-        Actor NpcToLookAt = GetNpcToLookAt(actorSpeaking, _lastNpcToSpeak)
+        Actor NpcToLookAt = GetNpcToLookAt(actorSpeaking)
+        _lastLookSpeaker = actorSpeaking
+        _lastLookTarget = NpcToLookAt
+        if actorSpeaking != PlayerRef
+            _hasPlayerSpokenSince = false
+        endIf
         actorSpeaking.SetLookAt(NpcToLookAt)
         NpcToLookAt.SetLookAt(actorSpeaking)
         WaitForNpcToStartSpeaking(actorSpeaking)
@@ -940,7 +987,8 @@ endFunction
 ; For MantellaSoftware's Timings log at Full: how long the game's own steps took, such as finding who is nearby for Shout, preparing
 ; people's details and adding them. Each step is kept until the next request carries it. A step starting with "- " is a part of the
 ; step added just before it.
-; Only while the log is at Full, which every init reply says (one at each conversation start, and one when a save loads). Otherwise
+; Only while the log is at Full, which every init reply says (one at each conversation start), and the replies when a save loads and to the
+; NPC Initiative and NPC Event checks (MantellaListenerScript.OnHttpReplyReceived). Otherwise
 ; nothing is measured, so players who don't look pay nothing: the clock is never read, and every step is skipped with a true/false check.
 ; The switch and the steps are kept by MantellaListenerScript: starting this quest resets this script's values, which switched measuring
 ; off at every start and lost the steps of the room search before it. _isTimingOn is this script's copy of the switch, so its own checks
@@ -1158,24 +1206,65 @@ EndEvent
 ; Show What Happened on the Events page: what an event's generator wrote, in the same kind of message box as ConfirmPrivate, with an OK button.
 ; Waits until the player closes it. The game is paused meanwhile. kind is "npc", "conversation", "nearby" or "random"
 Function ShowEventText(string kind, string text)
-    string title = "Random Event"
-    if kind == "npc"
-        title = "NPC Event"
-    elseIf kind == "conversation"
-        title = "Conversation Event"
-    elseIf kind == "nearby"
-        title = "Nearby Event"
-    endIf
-    Debug.MessageBox(title + "\n\n" + text) ; Doesn't wait: the box opens a moment later
+    OpenEventText(kind, text)
+    WaitForEventText()
+EndFunction
+
+; Opens the box and waits until it is shown, so WaitForEventText can't miss a box closed before it looks
+Function OpenEventText(string kind, string text)
+    Debug.MessageBox(EventTitle(kind) + "\n\n" + text) ; Doesn't wait: the box opens a moment later
     float waited = 0.0
     while !UI.IsMenuOpen("MessageBoxMenu") && waited < 2.0
-        Utility.WaitMenuMode(0.1)
-        waited += 0.1
+        Utility.WaitMenuMode(0.02)
+        waited += 0.02
     endWhile
+EndFunction
+
+; Until the box OpenEventText opened is closed. Then the replies held for it go on (WaitForEventTextClosed)
+Function WaitForEventText()
     while UI.IsMenuOpen("MessageBoxMenu")
-        Utility.WaitMenuMode(0.1)
+        Utility.WaitMenuMode(0.02) ; Each look is about a frame, so the box closing is noticed at once rather than up to 0.1 s later
     endWhile
     _holdForEventText = false
+    ; Right after the line above, with nothing in between that lets another thread run, so a restart left for the box is never missed
+    if _isParticipantsQuestRestartDue
+        _isParticipantsQuestRestartDue = false
+        if IsRunning() && !_hasBeenStopped
+            float startedAt = TimingNow()
+            RestartParticipantsQuest()
+            if _isTimingOn
+                AddTiming("Restarting the quest that holds the people talking, left until the box was closed", MsSince(startedAt))
+            endIf
+        endIf
+    endIf
+EndFunction
+
+; A reply held until the event's box is closed (ContinueConversation). sendsReading: the reply leads to a continue request, which tells
+; MantellaSoftware how long the game waited for the player, so that isn't counted as the game's time
+Function WaitForEventTextClosed(bool sendsReading)
+    float holdStartedAt = TimingNow()
+    while _holdForEventText
+        Utility.WaitMenuMode(0.02)
+    endWhile
+    if _isTimingOn
+        int heldMs = MsSince(holdStartedAt)
+        AddTiming("Waiting while you read what happened (Show What Happened), with Mantella's answer ready", heldMs)
+        if sendsReading
+            _readingMs = heldMs
+        endIf
+    endIf
+EndFunction
+
+; The event's name, as the player sees it. kind is "npc", "conversation", "nearby" or "random"
+string Function EventTitle(string kind)
+    if kind == "npc"
+        return "NPC Event"
+    elseIf kind == "conversation"
+        return "Conversation Event"
+    elseIf kind == "nearby"
+        return "Nearby Event"
+    endIf
+    return "Random Event"
 EndFunction
 
 ; An NPC Event's text is about to be shown (ShowEventText) while its conversation starts. Called before the start request is sent, so the
@@ -1224,6 +1313,8 @@ Function ClearShout()
     _shoutNearbyNames = _noStrings
     _shoutBusyNames = _noStrings
     _shoutBusyReasons = _noStrings
+    _shoutCantJoinNames = _noStrings
+    _shoutCantJoinReasons = _noStrings
     _shoutNearbyShown = ""
     _hasShownShoutNearby = false
     _shoutSentActors = _noForms
@@ -1243,9 +1334,10 @@ Function RefreshShoutNearby(bool fromTick = false)
     float startedAt = TimingNow()
     bool byShoutRules = !MantellaShout.IsWatchingNpcEvent(self) ; As FindNearby decides it
     Actor[] busy = new Actor[30]
-    Actor[] nearby = MantellaShout.FindNearbyAndBusy(repository, self, busy)
+    Actor[] cantJoin = new Actor[30]
+    Actor[] nearby = MantellaShout.FindNearbyForShout(repository, self, busy, cantJoin)
     float listStartedAt = TimingNow()
-    SetShoutNearbyAndBusy(nearby, busy)
+    SetShoutLists(nearby, busy, cantJoin)
     _isShoutNearbyByShoutRules = byShoutRules
     if _isTimingOn
         if fromTick
@@ -1276,35 +1368,28 @@ EndFunction
 
 ; Keeps who is nearby, so requests attach it. Nobody is listed as busy until RefreshShoutNearby looks again
 Function SetShoutNearby(Actor[] nearby)
-    SetShoutNearbyAndBusy(nearby, PapyrusUtil.ActorArray(0))
+    SetShoutLists(nearby, PapyrusUtil.ActorArray(0), PapyrusUtil.ActorArray(0))
 EndFunction
 
-; Keeps who is nearby, and who is nearby but busy (from the start of busy up to its first None), so requests attach them.
-; Slow to work out: each check on a person in Papyrus waits for a frame, and another thread can send a request meanwhile. So both
-; lists are built first and kept together at the end, and a request never pairs the people of one scan with the busy of another
-Function SetShoutNearbyAndBusy(Actor[] nearby, Actor[] busy)
+; Keeps who can join, who is nearby but busy, and who is nearby but can't join (busy and cantJoin from their start up to their first None),
+; so requests attach them. Slow to work out: each check on a person in Papyrus waits for a frame, and another thread can send a request
+; meanwhile. So the lists are built first and kept together at the end, and a request never pairs the people of one scan with the busy of another
+Function SetShoutLists(Actor[] nearby, Actor[] busy, Actor[] cantJoin)
     _isShoutNearbyByShoutRules = false ; Unless RefreshShoutNearby found it
-    int busyCount = 0
-    while busyCount < busy.Length && busy[busyCount]
-        busyCount += 1
-    endWhile
+    int busyCount = CountUntilEmpty(busy)
     string[] busyNames = _noStrings
     string[] busyReasons = _noStrings
     if busyCount > 0
-        busyNames = Utility.CreateStringArray(busyCount)
-        busyReasons = Utility.CreateStringArray(busyCount)
-        string[] foundBusyNames = SKSE_HTTP.GetDisplayNames(busy) ; One call for everyone. busy ends in empty places
-        bool hasBusyNames = foundBusyNames && foundBusyNames.Length == busy.Length
-        int b = 0
-        while b < busyCount
-            if hasBusyNames
-                busyNames[b] = foundBusyNames[b]
-            else ; An older SKSE_HTTP.dll
-                busyNames[b] = busy[b].GetDisplayName()
-            endIf
-            busyReasons[b] = MantellaActorChecks.UnavailableReason(busy[b], true)
-            b += 1
-        endWhile
+        busyNames = NamesOfFirst(busy, busyCount)
+        ; One call for everyone: one by one, each person's checks took about 10 frames, 0.7 s for 4 busy people every 5 seconds
+        busyReasons = MantellaActorChecks.UnavailableReasons(FirstActors(busy, busyCount), true)
+    endIf
+    int cantJoinCount = CountUntilEmpty(cantJoin)
+    string[] cantJoinNames = _noStrings
+    string[] cantJoinReasons = _noStrings
+    if cantJoinCount > 0
+        cantJoinNames = NamesOfFirst(cantJoin, cantJoinCount)
+        cantJoinReasons = MantellaShout.CantJoinReasons(FirstActors(cantJoin, cantJoinCount), repository, self)
     endIf
     if !nearby
         nearby = PapyrusUtil.ActorArray(0)
@@ -1345,11 +1430,13 @@ Function SetShoutNearbyAndBusy(Actor[] nearby, Actor[] busy)
     _shoutNearbyNames = names
     _shoutBusyNames = busyNames
     _shoutBusyReasons = busyReasons
+    _shoutCantJoinNames = cantJoinNames
+    _shoutCantJoinReasons = cantJoinReasons
     if repository.showShoutMessages && (shown != _shoutNearbyShown || !_hasShownShoutNearby)
         if shown == ""
-            Debug.Notification("Shout: nobody nearby")
+            Debug.Notification("Shout: nobody can join")
         else
-            Debug.Notification("Shout: nearby: " + shown)
+            Debug.Notification("Shout: can join: " + shown)
         endIf
         _hasShownShoutNearby = true
     endIf
@@ -1377,11 +1464,17 @@ Function AddShoutValues(int handle, bool buildNewNearby = true)
     Actor[] nearby = _shoutNearby
     string[] busyNames = _shoutBusyNames
     string[] busyReasons = _shoutBusyReasons
+    string[] cantJoinNames = _shoutCantJoinNames
+    string[] cantJoinReasons = _shoutCantJoinReasons
     SKSE_HTTP.setIntArray(handle, mConsts.KEY_SHOUT_NEARBY_REFIDS, refids)
     SKSE_HTTP.setStringArray(handle, mConsts.KEY_SHOUT_NEARBY_NAMES, names)
     if busyNames && busyNames.Length > 0 && busyReasons && busyReasons.Length == busyNames.Length
         SKSE_HTTP.setStringArray(handle, mConsts.KEY_SHOUT_BUSY_NAMES, busyNames)
         SKSE_HTTP.setStringArray(handle, mConsts.KEY_SHOUT_BUSY_REASONS, busyReasons)
+    endIf
+    if cantJoinNames && cantJoinNames.Length > 0 && cantJoinReasons && cantJoinReasons.Length == cantJoinNames.Length
+        SKSE_HTTP.setStringArray(handle, mConsts.KEY_SHOUT_CANTJOIN_NAMES, cantJoinNames)
+        SKSE_HTTP.setStringArray(handle, mConsts.KEY_SHOUT_CANTJOIN_REASONS, cantJoinReasons)
     endIf
     AddNewShoutActors(handle, nearby, buildNewNearby) ; Uses the actor settings the scan built
     if tookScan
@@ -1687,9 +1780,13 @@ Function RequestConversationEvent(string kind)
     endIf
     repository.EnsureEventDefaults()
     Actor[] nearby
+    float searchStartedAt = TimingNow()
     if kind == "nearby"
         ; Found before the NPCs are stopped: with nobody nearby, nothing happens. Random always goes ahead, so it looks after stopping them
         nearby = FindEventNearby(kind)
+        if _isTimingOn
+            AddTiming("Nearby Event: finding who is nearby, before the NPCs stop and the text box opens", MsSince(searchStartedAt))
+        endIf
         if !nearby || nearby.Length == 0
             Debug.Notification("Nobody is nearby")
             return
@@ -1717,7 +1814,11 @@ Function RequestConversationEvent(string kind)
         SKSE_HTTP.sendLocalhostHttpRequest(handle, repository.HttpPort, mConsts.HTTP_ROUTE_MAIN)
     endIf
     if kind == "random"
+        searchStartedAt = TimingNow()
         nearby = FindEventNearby(kind)
+        if _isTimingOn
+            AddTiming("Random Event: finding who is nearby, before the text box opens", MsSince(searchStartedAt))
+        endIf
         if _pendingEventKind != kind
             return ; Ended meanwhile
         endIf
@@ -1746,6 +1847,7 @@ Function TrySendPendingEvent()
         return
     endIf
     _isEventSent = true
+    float startedAt = TimingNow() ; Once the hint is in and the NPCs have finished their line: from here the player waits for the game
     string kind = _pendingEventKind
     int handle = SKSE_HTTP.createDictionary()
     SKSE_HTTP.setString(handle, mConsts.KEY_REQUESTTYPE, mConsts.KEY_REQUESTTYPE_CONVERSATIONEVENT)
@@ -1753,28 +1855,49 @@ Function TrySendPendingEvent()
     if _pendingEventHint != ""
         SKSE_HTTP.setString(handle, mConsts.KEY_EVENT_HINT, _pendingEventHint)
     endIf
+    int buildMs = 0
     if kind != "conversation"
         ; Before Shout's values, as Shout may send some of the same people. While shouting, Shout's new people go with the event, so its
         ; Game Master knows them from the first pick. Otherwise they go with the first request after the event, and are built meanwhile
         FinishEventBuild(_isShouting)
+        buildMs = MsSince(startedAt)
         if _hasBeenStopped || _pendingEventKind != kind
             return ; Ended while waiting
         endIf
     endIf
+    float stepStartedAt = TimingNow()
     AddShoutValues(handle) ; Before the event's nearby list, so nobody Shout sends in full is sent twice
+    int shoutMs = MsSince(stepStartedAt)
+    stepStartedAt = TimingNow()
     if kind != "conversation"
         if !_isShouting
             AddShoutSettings(handle) ; MantellaSoftware switches Shout on with the event, with these settings
         endIf
         AddEventNearby(handle, kind)
     endIf
+    int nearbyMs = MsSince(stepStartedAt)
     ; The actors and the context, as with the player's input
+    stepStartedAt = TimingNow()
     if repository.targetTrackingAngerState
         UpdateNpcsInConversationArray()
     endIf
     SKSE_HTTP.setNestedDictionariesArray(handle, mConsts.KEY_ACTORS, _actorHandles)
     BuildContext()
     SKSE_HTTP.setNestedDictionary(handle, mConsts.KEY_CONTEXT, _contextHandle)
+    int contextMs = MsSince(stepStartedAt)
+    if _isTimingOn
+        AddTiming(EventTitle(kind) + ": getting the event ready, after the hint and the NPCs' line", MsSince(startedAt))
+        if kind != "conversation"
+            AddTiming("- waiting for the people built while you typed", buildMs)
+        endIf
+        AddTiming("- Shout's lists", shoutMs)
+        if kind != "conversation"
+            AddTiming("- who is nearby, by name, and the nearest in full", nearbyMs)
+        endIf
+        AddTiming("- the people in the conversation and the game's details", contextMs)
+        SKSE_HTTP.setInt(handle, mConsts.KEY_GAME_REQUEST_READY_MS, MsSince(startedAt))
+        AddTimings(handle)
+    endIf
     ; Gathering the above takes a moment. If the player ended the conversation meanwhile, MantellaSoftware was told to cancel the event
     ; before this request existed, so it would write the event anyway. Only AddHeardLines comes between this check and the send. It can
     ; wait for a moment, but goes after the check, so heard lines are never taken for a request that isn't sent
@@ -1799,12 +1922,30 @@ Function AddEventNearby(int handle, string kind)
     string[] names = Utility.CreateStringArray(count + 1)
     int[] handles = Utility.CreateIntArray(described + 1)
     Form[] sent = Utility.CreateFormArray(0)
+    ; One call each for everyone's ids and names, and one for who is in the conversation: one by one, it took three calls a person
+    int[] foundIds
+    string[] foundNames
+    if count > 0
+        foundIds = SKSE_HTTP.GetFormIDs(nearby)
+        foundNames = SKSE_HTTP.GetDisplayNames(nearby)
+    endIf
+    bool isInPlugin = foundIds && foundNames && foundIds.Length == count && foundNames.Length == count ; Not with an older SKSE_HTTP.dll
+    Form[] inConversation = Participants.ToArray()
     int i = 0
     while i < count
         Actor npc = nearby[i]
-        refids[i + 1] = (npc as Form).GetFormID()
-        names[i + 1] = GetActorName(npc)
-        if i < described && NeedsEventActorSettings(npc)
+        if !isInPlugin
+            refids[i + 1] = (npc as Form).GetFormID()
+            names[i + 1] = GetActorName(npc)
+        else
+            refids[i + 1] = foundIds[i]
+            if IsListedInConversation(npc, inConversation)
+                names[i + 1] = GetActorName(npc) ; With their number if someone else in it has the same name (Random has the people in it too)
+            else
+                names[i + 1] = foundNames[i] ; Only people in the conversation have a number
+            endIf
+        endIf
+        if i < described && NeedsEventActorSettings(npc, inConversation)
             int built = BuiltHandle(npc)
             if built == 0
                 built = buildActorSetting(npc)
@@ -1837,9 +1978,46 @@ int Function EventDescribedCount(string kind, int count)
     return described
 EndFunction
 
-; MantellaSoftware already has the people in the conversation, and those Shout sent
-bool Function NeedsEventActorSettings(Actor npc)
-    return npc && !Participants.HasForm(npc) && !(_isShouting && _shoutSentActors && _shoutSentActors.Find(npc) >= 0)
+; MantellaSoftware already has the people in the conversation, and those Shout sent. inConversation: Participants.ToArray(), taken once
+bool Function NeedsEventActorSettings(Actor npc, Form[] inConversation)
+    return npc && !IsListedInConversation(npc, inConversation) && !(_isShouting && _shoutSentActors && _shoutSentActors.Find(npc) >= 0)
+EndFunction
+
+; Whether npc is in the conversation, by inConversation (Participants.ToArray(), one call for everyone): Participants.HasForm waits for a
+; frame each time. If the list couldn't be taken, the game is asked
+bool Function IsListedInConversation(Actor npc, Form[] inConversation)
+    if inConversation
+        return inConversation.Find(npc) >= 0
+    endIf
+    return Participants.HasForm(npc)
+EndFunction
+
+; The NPCs in the conversation, the player left out. One call for everyone (Participants.ToArray) when the game gives the list
+Actor[] Function NpcsInConversation()
+    Form[] inConversation = Participants.ToArray()
+    int count = 0
+    if inConversation
+        count = inConversation.Length
+    else
+        count = Participants.GetSize()
+    endIf
+    Actor[] found = PapyrusUtil.ActorArray(count)
+    int foundCount = 0
+    int i = 0
+    while i < count
+        Actor npc
+        if inConversation
+            npc = inConversation[i] as Actor
+        else
+            npc = Participants.GetAt(i) as Actor
+        endIf
+        if npc && npc != PlayerRef
+            found[foundCount] = npc
+            foundCount += 1
+        endIf
+        i += 1
+    endWhile
+    return FirstActors(found, foundCount)
 EndFunction
 
 ; Builds the full actor settings of the people the pending event will describe, on another thread, so it runs while the NPCs finish their
@@ -1870,31 +2048,26 @@ Event OnEventBuild(int buildId)
     int total = forEvent.Length + forShout.Length
     Form[] built = Utility.CreateFormArray(total)
     int[] handles = Utility.CreateIntArray(total)
+    ; Each group in one call to the game with a new SKSE_HTTP.dll (BuildUnlessBuilt)
+    int[] eventHandles = BuildUnlessBuilt(forEvent)
+    if buildId != _eventBuildId || _eventBuildAllDoneId == buildId || _eventBuildDoneId == buildId
+        return ; The event ended, a newer one replaced it, or FinishEventBuild gave up waiting
+    endIf
     int i = 0
-    while i < total
-        if buildId != _eventBuildId || _eventBuildAllDoneId == buildId
-            return ; The event ended, a newer one replaced it, or FinishEventBuild gave up waiting
-        endIf
-        if i == forEvent.Length
-            if _eventBuildDoneId == buildId ; FinishEventBuild gave up waiting
-                return
-            endIf
-            ; Handles first: BuiltHandle reads the actors' place in the handles, so a reader in between finds nothing rather than a wrong one
-            _eventPrebuiltHandles = Utility.ResizeIntArray(handles, i)
-            _eventPrebuiltActors = Utility.ResizeFormArray(built, i)
-            _eventBuildDoneId = buildId
-        endIf
-        Actor npc
-        if i < forEvent.Length
-            npc = forEvent[i]
-        else
-            npc = forShout[i - forEvent.Length]
-        endIf
-        built[i] = npc
-        handles[i] = BuiltHandle(npc) ; Shout may have built them meanwhile
-        if handles[i] == 0
-            handles[i] = buildActorSetting(npc)
-        endIf
+    while i < forEvent.Length
+        built[i] = forEvent[i]
+        handles[i] = eventHandles[i]
+        i += 1
+    endWhile
+    ; Handles first: BuiltHandle reads the actors' place in the handles, so a reader in between finds nothing rather than a wrong one
+    _eventPrebuiltHandles = Utility.ResizeIntArray(handles, forEvent.Length)
+    _eventPrebuiltActors = Utility.ResizeFormArray(built, forEvent.Length)
+    _eventBuildDoneId = buildId
+    int[] shoutHandles = BuildUnlessBuilt(forShout)
+    i = 0
+    while i < forShout.Length
+        built[forEvent.Length + i] = forShout[i]
+        handles[forEvent.Length + i] = shoutHandles[i]
         i += 1
     endWhile
     if buildId != _eventBuildId || _eventBuildAllDoneId == buildId
@@ -1906,6 +2079,38 @@ Event OnEventBuild(int buildId)
     _eventBuildAllDoneId = buildId
 EndEvent
 
+; The full actor settings of people, in their order: the ones built already (BuiltHandle) are kept, the others are built together
+; (BuildActorSettings)
+int[] Function BuildUnlessBuilt(Actor[] people)
+    int count = 0
+    if people
+        count = people.Length
+    endIf
+    int[] handles = Utility.CreateIntArray(count)
+    Actor[] missing = PapyrusUtil.ActorArray(count)
+    int[] places = Utility.CreateIntArray(count)
+    int missingCount = 0
+    int i = 0
+    while i < count
+        handles[i] = BuiltHandle(people[i]) ; Shout may have built them meanwhile
+        if handles[i] == 0 && people[i]
+            missing[missingCount] = people[i]
+            places[missingCount] = i
+            missingCount += 1
+        endIf
+        i += 1
+    endWhile
+    if missingCount > 0
+        int[] fresh = BuildActorSettings(missing, missingCount)
+        i = 0
+        while i < missingCount
+            handles[places[i]] = fresh[i]
+            i += 1
+        endWhile
+    endIf
+    return handles
+EndFunction
+
 ; The nearest the pending event describes in full (Most People Described) who MantellaSoftware doesn't have yet
 Actor[] Function EventBuildList()
     Actor[] nearby = _eventNearby
@@ -1916,9 +2121,10 @@ Actor[] Function EventBuildList()
     int described = EventDescribedCount(_pendingEventKind, count)
     Actor[] found = PapyrusUtil.ActorArray(described)
     int foundCount = 0
+    Form[] inConversation = Participants.ToArray()
     int i = 0
     while i < described
-        if NeedsEventActorSettings(nearby[i])
+        if NeedsEventActorSettings(nearby[i], inConversation)
             found[foundCount] = nearby[i]
             foundCount += 1
         endIf
@@ -1973,6 +2179,32 @@ Actor[] Function FirstActors(Actor[] actors, int count)
     return result
 EndFunction
 
+; How many places of actors are filled, up to the first empty one
+int Function CountUntilEmpty(Actor[] actors)
+    int count = 0
+    while count < actors.Length && actors[count]
+        count += 1
+    endWhile
+    return count
+EndFunction
+
+; The names of the first count actors, in one call for everyone (one by one, each name waited for a frame)
+string[] Function NamesOfFirst(Actor[] actors, int count)
+    string[] names = Utility.CreateStringArray(count)
+    string[] found = SKSE_HTTP.GetDisplayNames(actors) ; actors may end in empty places
+    bool isInPlugin = found && found.Length == actors.Length
+    int i = 0
+    while i < count
+        if isInPlugin
+            names[i] = found[i]
+        else ; An older SKSE_HTTP.dll
+            names[i] = actors[i].GetDisplayName()
+        endIf
+        i += 1
+    endWhile
+    return names
+EndFunction
+
 ; Waits for the build: the event's people, or with all, Shout's too. If it never began (the mod event didn't arrive), or is still running
 ; after MAX_BUILD_WAIT (it should never take that long), it is given up: AddEventNearby and AddNewShoutActors build whoever is missing
 Function FinishEventBuild(bool all)
@@ -2005,8 +2237,8 @@ Function StopEventBuild()
     _eventPrebuiltHandles = _noInts
 EndFunction
 
-; Nearby and Random: who the event can be about, nearest first. Found with the Shout Mode page's Hearing Distance, Must Be in Sight and
-; Most People Listed, and the event's own Include Followers. Random: the NPCs in the conversation too.
+; Nearby and Random: who the event can be about, nearest first. They join, so found with the Shout Mode page's Who Can Join (Joining
+; Distance, Must Be in Sight), its Most People Listed, and the event's own Include Followers. Random: the NPCs in the conversation too.
 ; While shouting, Shout's own list from the last tick is used instead of scanning, as it was found with the same settings
 Actor[] Function FindEventNearby(string kind)
     bool includeFollowers = repository.nearbyEventIncludeFollowers
@@ -2025,7 +2257,7 @@ Actor[] Function FindEventNearby(string kind)
             others = WithoutFollowers(others)
         endIf
     else
-        others = MantellaShout.FindNearbyWith(repository, self, repository.shoutHearingDistance, includeFollowers, repository.shoutRequireLineOfSight, repository.shoutMaxListed, true)
+        others = MantellaShout.FindNearbyWith(repository, self, MantellaShout.JoinDistance(repository), includeFollowers, MantellaShout.JoinRequiresSight(repository), repository.shoutMaxListed, true)
     endIf
     if kind != "random"
         return others
@@ -2034,20 +2266,35 @@ Actor[] Function FindEventNearby(string kind)
     if others
         otherCount = others.Length
     endIf
-    int total = otherCount + Participants.GetSize()
+    Actor[] members = NpcsInConversation()
+    int total = otherCount + members.Length
+    Actor[] everyone = PapyrusUtil.ActorArray(total)
+    int i = 0
+    while i < total
+        if i < otherCount
+            everyone[i] = others[i]
+        else
+            everyone[i] = members[i - otherCount]
+        endIf
+        i += 1
+    endWhile
+    ; Everyone's distance in one call: one by one, it took a frame a person
+    float[] measured = SKSE_HTTP.GetDistancesTo(PlayerRef, everyone)
+    bool isMeasured = measured && measured.Length == total ; Not with an older SKSE_HTTP.dll
     Actor[] found = PapyrusUtil.ActorArray(total)
     float[] distances = Utility.CreateFloatArray(total)
     int count = 0
-    int i = 0
-    while i < otherCount
-        count = MantellaWheel.InsertByDistance(found, distances, count, total, others[i], PlayerRef.GetDistance(others[i]))
-        i += 1
-    endWhile
     i = 0
-    while i < Participants.GetSize()
-        Actor npc = Participants.GetAt(i) as Actor
-        if npc && npc != PlayerRef
-            count = MantellaWheel.InsertByDistance(found, distances, count, total, npc, PlayerRef.GetDistance(npc))
+    while i < total
+        Actor npc = everyone[i]
+        if npc
+            float distance
+            if isMeasured
+                distance = measured[i]
+            else
+                distance = PlayerRef.GetDistance(npc)
+            endIf
+            count = MantellaWheel.InsertByDistance(found, distances, count, total, npc, distance)
         endIf
         i += 1
     endWhile
@@ -2093,7 +2340,7 @@ Event OnEventScan(int scanId)
     endIf
     _eventScanStartedId = scanId
     bool includeFollowers = repository.nearbyEventIncludeFollowers || repository.randomEventIncludeFollowers
-    Actor[] found = MantellaShout.FindNearbyWith(repository, self, repository.shoutHearingDistance, includeFollowers, repository.shoutRequireLineOfSight, repository.shoutMaxListed, true)
+    Actor[] found = MantellaShout.FindNearbyWith(repository, self, MantellaShout.JoinDistance(repository), includeFollowers, MantellaShout.JoinRequiresSight(repository), repository.shoutMaxListed, true)
     if scanId != _eventScanId
         return
     endIf
@@ -2145,16 +2392,18 @@ Function OnConversationEventResult(int handle)
         return
     endIf
     string text = SKSE_HTTP.getString(handle, mConsts.KEY_EVENT_TEXT, "")
-    if text != "" && repository.ShowsEventText(kind)
-        ; MantellaSoftware already started writing the reactions, so they are ready sooner once the box is closed. Shout's people keep building meanwhile
-        ShowEventText(kind, text)
-        if _hasBeenStopped
-            StopEventBuild()
-            return ; Ended meanwhile
-        endIf
+    _readingMs = 0
+    bool showsText = text != "" && repository.ShowsEventText(kind)
+    if showsText
+        ; The game asks to go on as the box opens, not once it is closed: MantellaSoftware's Game Master picks who reacts while the player
+        ; reads, whoever it brings in is added meanwhile, and their first line is written. A line, the player's turn or the end waits until
+        ; the box is closed (ContinueConversation). The game is paused meanwhile, so people who join walk over once it is closed
+        _holdForEventText = true
+        OpenEventText(kind, text)
     else
         Debug.Notification("Something happened") ; Show What Happened is off: never what happened
     endIf
+    float startedAt = TimingNow()
     if kind != "conversation"
         if !_isShouting
             ; MantellaSoftware switched Shout on with the event, and its Game Master may already bring in someone the event was about.
@@ -2170,7 +2419,13 @@ Function OnConversationEventResult(int handle)
         _lastEventSentActors = sentActors
         FinishEventBuild(true) ; Built while the event was generated, so usually done. The Shout values below send them
     endIf
+    if _isTimingOn ; Go with the continue request below
+        AddTiming(EventTitle(kind) + "'s answer: Shout's lists and waiting for the people built meanwhile", MsSince(startedAt))
+    endIf
     RequestContinueConversation()
+    if showsText
+        WaitForEventText() ; The people built for the event stay at hand meanwhile, for whoever joins
+    endIf
     if _pendingEventKind == "" ; Another event picked meanwhile has its own build running
         StopEventBuild()
     endIf
@@ -2215,6 +2470,7 @@ Actor[] Function WithoutFollowers(Actor[] actors)
     return result
 EndFunction
 
+; Who in the conversation is, by one list taken from the game: asking about each person took a frame each, 0.35 s for 21 people
 Actor[] Function NotInConversation(Actor[] actors)
     int count = 0
     if actors
@@ -2222,9 +2478,13 @@ Actor[] Function NotInConversation(Actor[] actors)
     endIf
     Actor[] found = PapyrusUtil.ActorArray(count)
     int foundCount = 0
+    Form[] inConversation
+    if count > 0
+        inConversation = Participants.ToArray()
+    endIf
     int i = 0
     while i < count
-        if actors[i] && !Participants.HasForm(actors[i])
+        if actors[i] && !IsListedInConversation(actors[i], inConversation)
             found[foundCount] = actors[i]
             foundCount += 1
         endIf
@@ -2320,6 +2580,9 @@ Function CleanupConversation()
     endIf
     _isTalking = false
     _lastNpcToSpeak = None
+    _lastLookSpeaker = None
+    _lastLookTarget = None
+    _hasPlayerSpokenSince = false
     _lastTopicInfo = 0
     _cachedNearbyActors = _noActors
     _npcEventId = 0
@@ -2335,6 +2598,7 @@ Function CleanupConversation()
     _isRoomConversation = false
     _isGameMasterMode = false
     _holdForEventText = false ; ShowEventText clears it too. Also here, so a hold left behind can't stop the next conversation from starting
+    _isParticipantsQuestRestartDue = false ; The quest is stopped below, and stays stopped
     _shoutJoiners = _noForms
     _actorHandleActors = _noForms ; So the next conversation builds everyone fresh
     _staleActors = _noForms
@@ -2380,6 +2644,9 @@ endEvent
 function sendRequestForPlayerInput(string playerInput, bool updateContext)
     if(!_hasBeenStopped)
         float startedAt = TimingNow()
+        if playerInput != "" && playerInput != "." ; A lone "." lets the NPCs go on: the player said nothing
+            _hasPlayerSpokenSince = true
+        endIf
         int handle = SKSE_HTTP.createDictionary()
         SKSE_HTTP.setString(handle, mConsts.KEY_REQUESTTYPE, mConsts.KEY_REQUESTTYPE_PLAYERINPUT)
         SKSE_HTTP.setString(handle, mConsts.KEY_REQUESTTYPE_PLAYERINPUT, playerinput)
@@ -2656,7 +2923,15 @@ EndFunction
 ;     Handle NPC speaking     ;
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-Actor function GetNpcToLookAt(Actor speaker, Actor lastNpcToSpeak)
+; Each sentence is said on its own. The first sentence of a reply faces whoever spoke before, or the player if the player said something
+; since. The speaker keeps facing that person for the rest of the reply
+Actor function GetNpcToLookAt(Actor speaker)
+    Actor lastNpcToSpeak = _lastLookSpeaker
+    if _hasPlayerSpokenSince && speaker != PlayerRef && IsPlayerInConversation() ; Director Mode: the player's directions aren't said by anyone there
+        lastNpcToSpeak = PlayerRef
+    elseIf speaker == lastNpcToSpeak && _lastLookTarget
+        return _lastLookTarget
+    endIf
     Actor NpcToLookAt = None
     if (lastNpcToSpeak != speaker)
         if (lastNpcToSpeak != None)
@@ -2933,18 +3208,28 @@ endEvent
 ;            Utils            ;
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
+; One call: walking the list took two calls per person, each waiting for a frame, and in an NPC Event the player joins last
 bool Function IsPlayerInConversation()
-    int i = 0
-    While i < Participants.GetSize()
-        if (Participants.GetAt(i) == PlayerRef)
-            return true
-        endif
-        i += 1
-    EndWhile
-    return false    
+    return Participants.HasForm(PlayerRef)
 EndFunction
 
-Function CauseReassignmentOfParticipantAlias()
+; Restarting the quest gives the people now in the conversation its aliases. The game doesn't start a quest while it is paused, so while an
+; event's Show What Happened box is open this waited until the box was closed (4 seconds once), and held up adding who joined, so their
+; first line was only written then. It is left to WaitForEventText instead, once the box is closed: the game is paused meanwhile, so
+; nobody moves either way. Returns false if it was left for later
+bool Function CauseReassignmentOfParticipantAlias()
+    if _holdForEventText && UI.IsMenuOpen("MessageBoxMenu")
+        _isParticipantsQuestRestartDue = true
+        if _holdForEventText ; Looked at again with nothing in between that lets WaitForEventText run, so it can't miss the restart
+            return false
+        endIf
+        _isParticipantsQuestRestartDue = false ; The box was closed meanwhile
+    endIf
+    RestartParticipantsQuest()
+    return true
+EndFunction
+
+Function RestartParticipantsQuest()
     If (MantellaConversationParticipantsQuest.IsRunning())
         ;Debug.Notification("Stopping MantellaConversationParticipantsQuest")
         MantellaConversationParticipantsQuest.Stop()
@@ -2998,7 +3283,7 @@ Form[] Function AddActors(Actor[] actorsToAdd, bool walkOver = true)
     If (actorsAdded.Length > 0)
         int listMs = MsSince(startedAt)
         float stepStartedAt = TimingNow()
-        CauseReassignmentOfParticipantAlias()
+        bool isQuestRestarted = CauseReassignmentOfParticipantAlias()
         int questMs = MsSince(stepStartedAt)
         stepStartedAt = TimingNow()
         BuildNpcsInConversationArray()
@@ -3015,7 +3300,11 @@ Form[] Function AddActors(Actor[] actorsToAdd, bool walkOver = true)
         if _isTimingOn
             AddTiming("Putting " + actorsAdded.Length + " people in the conversation", MsSince(startedAt))
             AddTiming("- the conversation's list, and same-name numbers", listMs)
-            AddTiming("- restarting the quest that holds the people talking", questMs)
+            if isQuestRestarted
+                AddTiming("- restarting the quest that holds the people talking", questMs)
+            else
+                AddTiming("- restarting the quest that holds the people talking: left until the event's box is closed", questMs)
+            endIf
             AddTiming("- the details list of everyone in it", detailsMs)
             AddTiming("- telling other mods", eventsMs)
             if walkOver
@@ -3191,6 +3480,9 @@ int[] function BuildNpcsInConversationArray()
     Form[] actors = Utility.CreateFormArray(count)
     Form[] stale = Utility.CreateFormArray(count)
     int staleCount = 0
+    Actor[] missing = PapyrusUtil.ActorArray(count) ; Built together after the loop (BuildActorSettings)
+    int[] places = Utility.CreateIntArray(count)
+    int missingCount = 0
     int i = 0
     While i < count
         Actor npc = Participants.GetAt(i) as Actor
@@ -3212,10 +3504,20 @@ int[] function BuildNpcsInConversationArray()
                 staleCount += 1
             endIf
         else
-            handles[i] = buildActorSetting(npc)
+            missing[missingCount] = npc
+            places[missingCount] = i
+            missingCount += 1
         endIf
         i += 1
     EndWhile
+    if missingCount > 0
+        int[] fresh = BuildActorSettings(missing, missingCount)
+        int j = 0
+        while j < missingCount
+            handles[places[j]] = fresh[j]
+            j += 1
+        endWhile
+    endIf
     _actorHandles = handles
     _actorHandleActors = actors
     _staleActors = Utility.ResizeFormArray(stale, staleCount)
@@ -3227,19 +3529,32 @@ endFunction
 Function RefreshStaleActors()
     bool refreshed = false
     while _staleActors && _staleActors.Length > 0 && IsRunning() && !_hasBeenStopped
-        Actor npc = _staleActors[_staleActors.Length - 1] as Actor
-        _staleActors = Utility.ResizeFormArray(_staleActors, _staleActors.Length - 1)
-        if npc
-            int handle = buildActorSetting(npc)
-            int index = -1
-            if _actorHandleActors
-                index = _actorHandleActors.Find(npc) ; Looked up after building: someone may have joined or left meanwhile
+        ; All of them, built together (BuildActorSettings). Taken and cleared with no call in between, so someone who joins or leaves
+        ; meanwhile lists them again (BuildNpcsInConversationArray), and the next round takes them
+        Form[] taken = _staleActors
+        _staleActors = _noForms
+        int takenCount = taken.Length
+        Actor[] people = PapyrusUtil.ActorArray(takenCount)
+        int i = 0
+        while i < takenCount
+            people[i] = taken[i] as Actor
+            i += 1
+        endWhile
+        int[] fresh = BuildActorSettings(people)
+        i = 0
+        while i < takenCount
+            if people[i] && fresh[i] != 0
+                int index = -1
+                if _actorHandleActors
+                    index = _actorHandleActors.Find(people[i]) ; Looked up after building: someone may have joined or left meanwhile
+                endIf
+                if index >= 0 && index < _actorHandles.Length
+                    _actorHandles[index] = fresh[i]
+                    refreshed = true
+                endIf
             endIf
-            if index >= 0 && index < _actorHandles.Length
-                _actorHandles[index] = handle
-                refreshed = true
-            endIf
-        endIf
+            i += 1
+        endWhile
     endWhile
     if refreshed
         _actorsUpdated = true
@@ -3278,6 +3593,112 @@ bool function IsAGhost(Actor actorToCheck)
     return collegeGhostGlow && actorToCheck.HasMagicEffect(collegeGhostGlow)
 endFunction
 
+; Several people's actor settings, as buildActorSetting builds each, with what reads the game in one call with an SKSE_HTTP.dll that has it
+; (BuildActorsDetails): each person was about five calls, each waiting for the next frame, about 0.15 s a person. Someone SKSE_HTTP leaves
+; out (someone leveled, or everyone with an older SKSE_HTTP.dll) is built by buildActorSetting, as before. SKSE_HTTP takes the base the
+; person was placed with: the first ActorExtrasChecksNeeded people each session are checked against the game's own GetActorBase and
+; GetLeveledActorBase, and if one differs, that person and everyone after them are built one by one until the next save load.
+; count: the first count of people, all of them if -1. In people's order, 0 for an empty place
+int[] Function BuildActorSettings(Actor[] people, int count = -1)
+    if !people
+        return Utility.CreateIntArray(0)
+    endIf
+    if count < 0 || count > people.Length
+        count = people.Length
+    endIf
+    int[] handles = Utility.CreateIntArray(count)
+    if count == 0
+        return handles
+    endIf
+    bool measure = _isTimingOn
+    if !measure
+        measure = Listener.IsTimingOn() ; As in buildActorSetting
+    endIf
+    float startedAt = 0.0
+    if measure
+        startedAt = Utility.GetCurrentRealTime()
+    endIf
+    int checks = Listener.ActorBatchChecks()
+    int[] batch
+    if checks >= 0
+        Actor[] asked = people
+        if count < people.Length
+            asked = FirstActors(people, count)
+        endIf
+        batch = SKSE_HTTP.BuildActorsDetails(asked, FullBasicsKeys(), MantellaConversationParticipantsFaction, EquipmentDescriber.ArmorSlots(), EquipmentDescriber.BatchKeys(), EquipmentDescriber.BatchTracking(repository), MantellaEquipmentDescriber.SPELL_CAP())
+    endIf
+    bool isBatch = batch && batch.Length == count ; Otherwise an older SKSE_HTTP.dll
+    int callMs = MsSince(startedAt)
+    int checkMs = 0
+    int oneByOneMs = 0 ; Those have their own lines (buildActorSetting)
+    int inBatch = 0
+    int i = 0
+    while i < count
+        Actor npc = people[i]
+        int handle = 0
+        if isBatch && npc
+            handle = batch[i]
+        endIf
+        if handle != 0 && checks >= 0 && checks < ActorExtrasChecksNeeded()
+            float checkStartedAt = 0.0
+            if measure
+                checkStartedAt = Utility.GetCurrentRealTime()
+            endIf
+            ActorBase base = npc.GetActorBase()
+            int baseId = 0
+            if base
+                baseId = (base as Form).GetFormID()
+            endIf
+            int builtId = SKSE_HTTP.getInt(handle, mConsts.KEY_ACTOR_BASEID, 0)
+            bool same = base && base == npc.GetLeveledActorBase() && baseId == builtId
+            if same
+                Listener.NoteActorBatchCheck(true, "")
+                checks += 1
+            else
+                Listener.NoteActorBatchCheck(false, npc.GetDisplayName() + ": the game's base " + baseId + ", SKSE_HTTP's " + builtId)
+                checks = -1
+                isBatch = false ; This one and everyone after them are built one by one
+                handle = 0
+            endIf
+            checkMs += MsSince(checkStartedAt)
+        endIf
+        if handle != 0
+            FinishActorSetting(handle, npc)
+            inBatch += 1
+        elseIf npc
+            float oneStartedAt = 0.0
+            if measure
+                oneStartedAt = Utility.GetCurrentRealTime()
+            endIf
+            handle = buildActorSetting(npc)
+            oneByOneMs += MsSince(oneStartedAt)
+        endIf
+        handles[i] = handle
+        i += 1
+    endWhile
+    if measure
+        if inBatch > 0
+            AddTiming("Preparing the details of " + inBatch + " people in one call", MsSince(startedAt) - oneByOneMs)
+            AddTiming("- the call to the game", callMs)
+            if checkMs > 0
+                AddTiming("- checking their base against the game's own, the first people after a save load", checkMs)
+            endIf
+        endIf
+    endIf
+    return handles
+EndFunction
+
+; What buildActorSetting adds after the values from the game, for someone SKSE_HTTP.BuildActorsDetails built: the race and the rest are
+; checked against the game's own the first people each session (AddActorExtras), and the player's description and voice
+Function FinishActorSetting(int handle, Actor npc)
+    AddActorExtras(handle, npc, 2)
+    int customActorValuesHandle = SKSE_HTTP.createDictionary()
+    if npc == PlayerRef
+        AddCustomPCValues(customActorValuesHandle, npc)
+    endIf
+    SKSE_HTTP.setNestedDictionary(handle, mConsts.KEY_ACTOR_CUSTOMVALUES, customActorValuesHandle)
+EndFunction
+
 int function buildActorSetting(Actor actorToBuild)
     bool measure = _isTimingOn
     if !measure
@@ -3293,18 +3714,17 @@ int function buildActorSetting(Actor actorToBuild)
     ActorBase builtFrom = actorToBuild.GetLeveledActorBase()
     bool isPlayerCharacter = actorToBuild == PlayerRef
     string actorName = ""
-    ; The plain values in one call with an SKSE_HTTP.dll that has it: ids, name, sex, ghost, one of a kind, own name, voice clip ids, in combat
-    if SKSE_HTTP.FillActorBasics(handle, FullBasicsKeys(), actorToBuild, base, builtFrom, MantellaConversationParticipantsFaction) == 1
+    ; The plain values in one call with an SKSE_HTTP.dll that has it: ids, name, sex, ghost, one of a kind, own name, voice clip ids, in combat,
+    ; and with a newer one the race, the relationship rank, the voice type and whether they fight the player
+    int filled = FillBasics(handle, false, actorToBuild, base, builtFrom)
+    if filled != 0
         if measure
             actorName = SKSE_HTTP.getString(handle, mConsts.KEY_ACTOR_NAME, "")
         endIf
     else ; An older SKSE_HTTP.dll
         actorName = FillActorBasicsOneByOne(handle, actorToBuild, base, builtFrom, isPlayerCharacter)
     endIf
-    SKSE_HTTP.setString(handle, mConsts.KEY_ACTOR_RACE, actorToBuild.getrace())
-    SKSE_HTTP.setInt(handle, mConsts.KEY_ACTOR_RELATIONSHIPRANK, actorToBuild.getrelationshiprank(PlayerRef))
-    SKSE_HTTP.setString(handle, mConsts.KEY_ACTOR_VOICETYPE, actorToBuild.GetVoiceType())
-    SKSE_HTTP.setBool(handle, mConsts.KEY_ACTOR_ISENEMY, actorToBuild.getcombattarget() == PlayerRef)
+    AddActorExtras(handle, actorToBuild, filled)
     float equipmentStartedAt = 0.0
     if measure
         equipmentStartedAt = Utility.GetCurrentRealTime()
@@ -3312,16 +3732,24 @@ int function buildActorSetting(Actor actorToBuild)
     int spellsMs = EquipmentDescriber.AddEquipmentDescription(handle, actorToBuild, isPlayerCharacter, repository, measure, base)
     int equipmentMs = MsSince(equipmentStartedAt)
     int customActorValuesHandle = SKSE_HTTP.createDictionary()
+    int ownSettingsMs = 0
     If (isPlayerCharacter)
+        float ownSettingsStartedAt = 0.0
+        if measure
+            ownSettingsStartedAt = Utility.GetCurrentRealTime()
+        endIf
         AddCustomPCValues(customActorValuesHandle, actorToBuild)
+        ownSettingsMs = MsSince(ownSettingsStartedAt)
     EndIf
     SKSE_HTTP.setNestedDictionary(handle, mConsts.KEY_ACTOR_CUSTOMVALUES, customActorValuesHandle)
     if measure
         int totalMs = MsSince(startedAt)
         AddTiming("Preparing the details of " + actorName, totalMs)
-        AddTiming("- name, race, voice and the like", totalMs - equipmentMs)
+        AddTiming("- name, race, voice and the like", totalMs - equipmentMs - ownSettingsMs)
         AddTiming("- what they wear and hold", equipmentMs - spellsMs)
-        if !isPlayerCharacter
+        if isPlayerCharacter
+            AddTiming("- your description and voice from the settings", ownSettingsMs)
+        else
             AddTiming("- their spells (" + EquipmentDescriber.LastSpellsLookedAt() + " listed)", spellsMs)
         endIf
     endIf
@@ -3331,8 +3759,8 @@ endFunction
 ; The keys SKSE_HTTP.FillActorBasics writes for buildActorSetting, in its order. The voice clip ids only with MantellaVoiceClips.dll,
 ; as before. Made once a conversation (its values reset at each start) and save load, so it isn't asked for each person
 string[] Function FullBasicsKeys()
-    if !_fullBasicsKeys || _fullBasicsKeys.Length != 12
-        string[] keys = new string[12]
+    if !_fullBasicsKeys || _fullBasicsKeys.Length != BasicsKeyCount()
+        string[] keys = NewBasicsKeys()
         keys[0] = mConsts.KEY_ACTOR_BASEID
         keys[1] = mConsts.KEY_ACTOR_REFID
         keys[2] = mConsts.KEY_ACTOR_NAME
@@ -3354,8 +3782,8 @@ EndFunction
 
 ; The same for buildNearbySetting: no ghost, one of a kind or voice clip ids (an empty key is left out)
 string[] Function NearbyBasicsKeys()
-    if !_nearbyBasicsKeys || _nearbyBasicsKeys.Length != 12
-        string[] keys = new string[12]
+    if !_nearbyBasicsKeys || _nearbyBasicsKeys.Length != BasicsKeyCount()
+        string[] keys = NewBasicsKeys()
         keys[0] = mConsts.KEY_ACTOR_BASEID
         keys[1] = mConsts.KEY_ACTOR_REFID
         keys[2] = mConsts.KEY_ACTOR_NAME
@@ -3367,6 +3795,27 @@ string[] Function NearbyBasicsKeys()
         _nearbyBasicsKeys = keys
     endIf
     return _nearbyBasicsKeys
+EndFunction
+
+; 16 keys: the 12 every SKSE_HTTP.dll with FillActorBasics takes, then the race, the relationship rank, the voice type and whether they fight
+; the player, which an older one doesn't take (_basicsWithoutExtras)
+int Function BasicsKeyCount()
+    if _basicsWithoutExtras
+        return 12
+    endIf
+    return 16
+EndFunction
+
+string[] Function NewBasicsKeys()
+    if _basicsWithoutExtras
+        return new string[12]
+    endIf
+    string[] keys = new string[16]
+    keys[12] = mConsts.KEY_ACTOR_RACE
+    keys[13] = mConsts.KEY_ACTOR_RELATIONSHIPRANK
+    keys[14] = mConsts.KEY_ACTOR_VOICETYPE
+    keys[15] = mConsts.KEY_ACTOR_ISENEMY
+    return keys
 EndFunction
 
 ; buildActorSetting's plain values with an older SKSE_HTTP.dll, one call each. Returns the name as sent
@@ -3417,7 +3866,8 @@ int function buildNearbySetting(Actor npc)
     ActorBase base = npc.GetActorBase()
     ActorBase builtFrom = npc.GetLeveledActorBase()
     ; The plain values in one call with an SKSE_HTTP.dll that has it, as buildActorSetting
-    if SKSE_HTTP.FillActorBasics(handle, NearbyBasicsKeys(), npc, base, builtFrom, MantellaConversationParticipantsFaction) != 1 ; An older SKSE_HTTP.dll
+    int filled = FillBasics(handle, true, npc, base, builtFrom)
+    if filled == 0 ; An older SKSE_HTTP.dll
         SKSE_HTTP.setInt(handle, mConsts.KEY_ACTOR_BASEID, (base as form).getformid())
         SKSE_HTTP.setInt(handle, mConsts.KEY_ACTOR_REFID, (npc as form).getformid())
         string shownName = npc.GetDisplayName()
@@ -3438,12 +3888,68 @@ int function buildNearbySetting(Actor npc)
         endIf
         SKSE_HTTP.setBool(handle, mConsts.KEY_ACTOR_ISINCOMBAT, npc.IsInCombat())
     endIf
-    SKSE_HTTP.setString(handle, mConsts.KEY_ACTOR_RACE, npc.getrace())
-    SKSE_HTTP.setInt(handle, mConsts.KEY_ACTOR_RELATIONSHIPRANK, npc.getrelationshiprank(PlayerRef))
-    SKSE_HTTP.setString(handle, mConsts.KEY_ACTOR_VOICETYPE, npc.GetVoiceType())
-    SKSE_HTTP.setBool(handle, mConsts.KEY_ACTOR_ISENEMY, npc.getcombattarget() == PlayerRef)
+    AddActorExtras(handle, npc, filled)
     return handle
 endFunction
+
+; SKSE_HTTP.FillActorBasics with FullBasicsKeys, or NearbyBasicsKeys for isNearby: 16 keys, unless an older SKSE_HTTP.dll took only 12. It
+; gives 0 for 16, so it is asked again with 12, and only 12 from then on until the next conversation or save load. 2 when the race and the
+; rest were written too, 1 when they weren't, 0 when nothing was
+int Function FillBasics(int handle, bool isNearby, Actor npc, ActorBase base, ActorBase builtFrom)
+    int filled = SKSE_HTTP.FillActorBasics(handle, BasicsKeys(isNearby), npc, base, builtFrom, MantellaConversationParticipantsFaction)
+    if filled == 0 && !_basicsWithoutExtras
+        _basicsWithoutExtras = true
+        filled = SKSE_HTTP.FillActorBasics(handle, BasicsKeys(isNearby), npc, base, builtFrom, MantellaConversationParticipantsFaction)
+    endIf
+    return filled
+EndFunction
+
+string[] Function BasicsKeys(bool isNearby)
+    if isNearby
+        return NearbyBasicsKeys()
+    endIf
+    return FullBasicsKeys()
+EndFunction
+
+; How many people's race and the rest from SKSE_HTTP are checked against the game's own each game session. A function, not a variable with
+; a starting value: a save made before it existed would have it at 0, and nothing would be checked
+int Function ActorExtrasChecksNeeded()
+    return 8
+EndFunction
+
+; The race, the relationship rank with the player, the voice type and whether they fight the player. With filled 2, SKSE_HTTP.FillActorBasics
+; wrote them, without a call to the game. Until they were the same as the game's own answers for ActorExtrasChecksNeeded people this session,
+; they are asked of the game too (a frame each), compared, and the game's are kept. If they ever differ, the game is asked for each person
+; until the next save load
+Function AddActorExtras(int handle, Actor npc, int filled)
+    int checks = -1
+    if filled == 2
+        if _actorExtrasTrusted
+            return
+        endIf
+        checks = Listener.ActorExtrasChecks()
+        if checks >= ActorExtrasChecksNeeded()
+            _actorExtrasTrusted = true
+            return
+        endIf
+    endIf
+    string raceText = npc.GetRace() as string
+    int rank = npc.GetRelationshipRank(PlayerRef)
+    string voiceTypeText = npc.GetVoiceType() as string
+    bool isEnemy = npc.GetCombatTarget() == PlayerRef
+    if checks >= 0 ; Being checked. -1: they differed once this session, or SKSE_HTTP didn't write them
+        string dllRace = SKSE_HTTP.getString(handle, mConsts.KEY_ACTOR_RACE, "")
+        int dllRank = SKSE_HTTP.getInt(handle, mConsts.KEY_ACTOR_RELATIONSHIPRANK, -99)
+        string dllVoiceType = SKSE_HTTP.getString(handle, mConsts.KEY_ACTOR_VOICETYPE, "")
+        bool dllIsEnemy = SKSE_HTTP.getBool(handle, mConsts.KEY_ACTOR_ISENEMY, !isEnemy)
+        bool same = dllRace == raceText && dllRank == rank && dllVoiceType == voiceTypeText && dllIsEnemy == isEnemy
+        Listener.NoteActorExtrasCheck(same, "the game: " + raceText + ", " + rank + ", " + voiceTypeText + ", " + isEnemy + ". SKSE_HTTP: " + dllRace + ", " + dllRank + ", " + dllVoiceType + ", " + dllIsEnemy)
+    endIf
+    SKSE_HTTP.setString(handle, mConsts.KEY_ACTOR_RACE, raceText)
+    SKSE_HTTP.setInt(handle, mConsts.KEY_ACTOR_RELATIONSHIPRANK, rank)
+    SKSE_HTTP.setString(handle, mConsts.KEY_ACTOR_VOICETYPE, voiceTypeText)
+    SKSE_HTTP.setBool(handle, mConsts.KEY_ACTOR_ISENEMY, isEnemy)
+EndFunction
 
 Function AddCustomPCValues(int customActorValuesHandle, Actor actorToBuildCustomValuesFor)
     if(!repository.IsVR())

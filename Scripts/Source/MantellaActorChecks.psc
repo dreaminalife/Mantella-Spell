@@ -89,6 +89,70 @@ string Function UnavailableReason(Actor npc, bool allowInCombat = false) global
     return ""
 EndFunction
 
+; UnavailableReason for each of people, in the same order, "" for each who is free to talk. One call with an SKSE_HTTP.dll that has
+; GetUnavailableReasons: in Papyrus each check waits for a frame, about 10 a person. With an older DLL, each is asked here
+string[] Function UnavailableReasons(Actor[] people, bool allowInCombat = false) global
+    int count = 0
+    if people
+        count = people.Length
+    endIf
+    string[] reasons = Utility.CreateStringArray(count)
+    if count == 0
+        return reasons
+    endIf
+    int[] codes = SKSE_HTTP.GetUnavailableReasons(people, allowInCombat)
+    bool isInPlugin = codes && codes.Length == count
+    int i = 0
+    while i < count
+        if isInPlugin && codes[i] >= 1 && codes[i] <= 12
+            reasons[i] = ReasonFromCode(codes[i])
+        else ; An older SKSE_HTTP.dll
+            reasons[i] = UnavailableReason(people[i], allowInCombat)
+        endIf
+        i += 1
+    endWhile
+    return reasons
+EndFunction
+
+; UnavailableReason for one person, in one call with an SKSE_HTTP.dll that has GetUnavailableReasons instead of about 10
+string Function UnavailableReasonInOneCall(Actor npc, bool allowInCombat = false) global
+    Actor[] one = new Actor[1]
+    one[0] = npc
+    int[] codes = SKSE_HTTP.GetUnavailableReasons(one, allowInCombat)
+    if codes && codes.Length == 1 && codes[0] >= 1 && codes[0] <= 12
+        return ReasonFromCode(codes[0])
+    endIf
+    return UnavailableReason(npc, allowInCombat) ; An older SKSE_HTTP.dll
+EndFunction
+
+; UnavailableReason's words for SKSE_HTTP.GetUnavailableReasons's numbers (1 to 12)
+string Function ReasonFromCode(int code) global
+    if code == 1
+        return ""
+    elseIf code == 2
+        return "gone"
+    elseIf code == 3
+        return "is the player"
+    elseIf code == 4
+        return "disabled"
+    elseIf code == 5
+        return "dead"
+    elseIf code == 6
+        return "unconscious"
+    elseIf code == 7
+        return "bleeding out"
+    elseIf code == 8
+        return "hostile to the player"
+    elseIf code == 9
+        return "in combat"
+    elseIf code == 10
+        return "asleep"
+    elseIf code == 11
+        return "in a scene"
+    endIf
+    return "in game dialogue with the player"
+EndFunction
+
 ; A reason from UnavailableReason that leaves the NPC there and able to hear: in a scene or in game dialogue with the player.
 ; Shout lists them as busy, so the people talking know they are there. Not people in combat: Shout counts them as free to join
 bool Function IsBusyReason(string reason) global

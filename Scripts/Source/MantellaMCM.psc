@@ -61,10 +61,12 @@ int property oid_randomEventMaxDescribed auto
 int property oid_randomEventIncludeFollowers auto
 
 int property oid_showShoutMessages auto
-int property oid_shoutHearingDistance auto
-int property oid_shoutMaxCandidates auto
+int property oid_shoutNearbyDistance auto ; Who Is Nearby
+int property oid_shoutNearbyRequireLineOfSight auto
 int property oid_shoutMaxListed auto
-int property oid_shoutRequireLineOfSight auto
+int property oid_shoutJoinDistance auto ; Who Can Join
+int property oid_shoutJoinRequireLineOfSight auto
+int property oid_shoutMaxCandidates auto
 int property oid_shoutIncludeFollowers auto
 
 
@@ -166,7 +168,7 @@ string MantellaMCMcurrentPage
 ; Whenever a new repository value OR a new MCM setting is added, up the MCM version number returned by `ManatellaMCM.GetVersion()`
 ; and add the corresponding default value in 'MCMRepository.assignDefaultSettings' in a block corresponding to the version number like the examples
 int Function GetVersion()
-    Return 24
+    Return 25
 EndFunction
 
 event OnVersionUpdate(int a_version)
@@ -190,6 +192,9 @@ Event OnConfigOpen()
         repository.assignDefaultSettings(14) ; Only assigns the defaults added in version 15 and later
     elseIf repository.shoutMaxListed == 0 ; Never 0 once set: its slider starts at 1
         repository.assignDefaultSettings(15) ; Only assigns the defaults added in version 16
+    endIf
+    if repository.shoutNearbyDistance == 0 ; Never 0 once set: its slider starts at 5
+        repository.assignDefaultSettings(24) ; Only assigns the defaults added in version 25
     endIf
     if repository.npcInitiativeMaxCandidates == 0 ; Never 0 once set: its slider starts at 1
         repository.assignDefaultSettings(9) ; Only assigns the defaults added in version 10 and later
@@ -435,22 +440,26 @@ Event OnOptionHighlight (Int optionID)
 	elseIf optionID == oid_conversationEventAskForHint || optionID == oid_nearbyEventAskForHint || optionID == oid_randomEventAskForHint
 		SetInfoText("When you pick this event on the Conversation Wheel, you're asked what should happen, e.g. 'a thief grabs her purse'. Leave it empty for a surprise. \nDefault: Off")
 	elseIf optionID == oid_nearbyEventMaxDescribed || optionID == oid_randomEventMaxDescribed
-		SetInfoText("How many of the nearest people are described in detail when the event is made up. Others nearby are known by name only. How far 'nearby' reaches is set on the Shout Mode page. \nDefault: 6")
+		SetInfoText("How many of the nearest people are described in detail when the event is made up. Others nearby are known by name only. Who the event can be about is set by Who Can Join on the Shout Mode page. \nDefault: 6")
 	elseIf optionID == oid_nearbyEventIncludeFollowers || optionID == oid_randomEventIncludeFollowers
 		SetInfoText("Your followers nearby can be part of the event. \nDefault: On")
 
 	elseIf optionID == oid_showShoutMessages
-		SetInfoText("Short notes on screen about who is nearby and who joins.")
-	elseIf optionID == oid_shoutHearingDistance
-		SetInfoText("How far from you (in meters) people can be and still hear you. \nDefault: 20")
-	elseIf optionID == oid_shoutMaxCandidates
-		SetInfoText("How many of the nearest people are known in detail, to pick the right one to answer. Others nearby are known by name only. \nDefault: 6")
+		SetInfoText("Short notes on screen about who can join and who joins.")
+	elseIf optionID == oid_shoutNearbyDistance
+		SetInfoText("How far from you (in meters) people can be and still hear the conversation. NPCs know they're around, even those who can't join in. \nDefault: 20")
+	elseIf optionID == oid_shoutNearbyRequireLineOfSight
+		SetInfoText("On: only people in sight count as nearby (you see them, or they see you). Turns on joining's Must Be in Sight too. Off: anyone within Hearing Distance counts. \nDefault: Off")
 	elseIf optionID == oid_shoutMaxListed
-		SetInfoText("How many of the nearest people can answer. Call someone by name and they can answer, even from across the room. \nDefault: 30")
-	elseIf optionID == oid_shoutRequireLineOfSight
-		SetInfoText("On: people must also be in sight to join (you see them, or they see you). Off: anyone within Hearing Distance can join. \nDefault: Off")
+		SetInfoText("How many of the nearest people NPCs know are around. Those of them who can join can answer you, even from across the room if you call them by name. \nDefault: 30")
+	elseIf optionID == oid_shoutJoinDistance
+		SetInfoText("How far from you (in meters) people can be and still answer you or join in. Never more than Hearing Distance. \nDefault: 20")
+	elseIf optionID == oid_shoutJoinRequireLineOfSight
+		SetInfoText("On: people must also be in sight to join (you see them, or they see you). Off: anyone within Joining Distance can join. \nDefault: Off")
+	elseIf optionID == oid_shoutMaxCandidates
+		SetInfoText("How many of the nearest people who can join are known in detail, to pick the right one to answer. Others are known by name only. \nDefault: 6")
 	elseIf optionID == oid_shoutIncludeFollowers
-		SetInfoText("Your followers nearby can join in. \nDefault: On")
+		SetInfoText("Your followers nearby can join in. Off: NPCs still know they're around, but they don't join. \nDefault: On")
 
     elseIf optionID == oid_playerCharacterDescription1	
 		SetInfoText("The description of the player used in the prompt for the LLM. This is not a bio of the player. \nTry to only put things here that are obvious about your character when the NPC meets them. e.g.'A tall and broad Nord man with long red hair''")

@@ -153,6 +153,41 @@ bool[] Function GetPlayerSlotTrackingOptions(MantellaRepository repository)
     return result
 EndFunction
 
+; For SKSE_HTTP.BuildActorsDetails: the slots AddEquipmentInPlugin reads
+int[] Function ArmorSlots()
+    return _armorSlots
+EndFunction
+
+; For SKSE_HTTP.BuildActorsDetails: the keys AddEquipmentDescription writes, in its order: the 5 slots, the right hand, the left hand, then
+; the key of the whole and of the spells
+string[] Function BatchKeys()
+    string[] keys = new string[9]
+    int i = 0
+    while i < 5 && _constants && i < _constants.Length
+        keys[i] = _constants[i]
+        i += 1
+    endWhile
+    keys[5] = RightHand
+    keys[6] = LeftHand
+    keys[7] = Equipment
+    keys[8] = "Spells"
+    return keys
+EndFunction
+
+; For SKSE_HTTP.BuildActorsDetails: the NPCs' options (GetTargetSlotTrackingOptions), then the player's (GetPlayerSlotTrackingOptions)
+bool[] Function BatchTracking(MantellaRepository repository)
+    bool[] npc = GetTargetSlotTrackingOptions(repository)
+    bool[] player = GetPlayerSlotTrackingOptions(repository)
+    bool[] both = new bool[14]
+    int i = 0
+    while i < 7
+        both[i] = npc[i]
+        both[i + 7] = player[i]
+        i += 1
+    endWhile
+    return both
+EndFunction
+
 bool[] Function GetTargetSlotTrackingOptions(MantellaRepository repository)
     bool[] result = new bool[7]
     result[0] = repository.targetEquipmentBody

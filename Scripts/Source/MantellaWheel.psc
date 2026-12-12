@@ -130,7 +130,7 @@ Function Open(MantellaRepository repository) global
             count = AddOption(wheel, actions, count, "Talk Event", "Something happens to us", ACTION_CONVERSATION_EVENT())
             count = AddOption(wheel, actions, count, "Nearby Event", "Something happens nearby", ACTION_NEARBY_EVENT())
             count = AddOption(wheel, actions, count, "Random Event", "Anything can happen", ACTION_RANDOM_EVENT())
-            conversation.StartEventScan() ; On another thread: who is nearby, in case Nearby or Random Event is picked
+            repository.SetWheelEventScan(conversation) ; Started once the wheel is on screen (MantellaRepository.OnWheelShown)
         endIf
     endIf
     ; Last, on every path: up to 7 options before it (the player in a conversation), so the wheel never goes past 8

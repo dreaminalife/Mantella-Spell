@@ -4138,7 +4138,7 @@ Function AddQuestCheckResults(int handleToAddTo)
     SKSE_HTTP.setFloatArray(handleToAddTo, mConsts.KEY_QUESTCHECKS_RESULTS, MantellaQuestChecks.Evaluate())
 EndFunction
 
-int function AddCurrentWeather(int contextHandle)
+function AddCurrentWeather(int contextHandle)
     If (!PlayerRef.IsInInterior())
         int handle = SKSE_HTTP.createDictionary()
         Weather currentWeather = Weather.GetCurrentWeather()

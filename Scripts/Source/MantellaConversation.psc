@@ -67,8 +67,8 @@ string[] _shoutBusyNames ; Nearby but busy (MantellaShout.FindNearbyForShout): t
 string[] _shoutBusyReasons ; Why, in the same order, for the log
 string[] _shoutCantJoinNames ; Nearby by the Shout Mode page's Who Is Nearby, free to talk, but Who Can Join keeps them out (MantellaShout.FindNearbyForShout). Sent with the nearby list
 string[] _shoutCantJoinReasons ; Why, in the same order, for the log
-string _shoutNearbyShown = "" ; The names last shown with Show Messages
-bool _hasShownShoutNearby = false ; Show Messages showed who is nearby since Shout was cleared. Without it, the first "nobody nearby" was never shown
+string _shoutNearbyShown = "" ; The names last shown with Show Who Can Join
+bool _hasShownShoutNearby = false ; Show Who Can Join showed its note since Shout was cleared. Without it, the first "nobody can join" was never shown
 Form[] _shoutSentActors ; The people nearby whose actor settings were sent, so the server has their bios and memories
 int[] _shoutSentHandles ; Their full actor settings, in the same order, for someone who then joins instead of building them again. 0 for those sent with only their basics (buildNearbySetting)
 bool _isShoutNearbyByShoutRules = false ; _shoutNearby was found with the Shout Mode page's rules, so a Nearby or Random Event can use it instead of scanning
@@ -1340,12 +1340,15 @@ Function RefreshShoutNearby(bool fromTick = false)
     SetShoutLists(nearby, busy, cantJoin)
     _isShoutNearbyByShoutRules = byShoutRules
     if _isTimingOn
+        ; Both read first: adding a line can wait for MantellaListenerScript while it builds a request, which the second would count
+        int totalMs = MsSince(startedAt)
+        int listMs = MsSince(listStartedAt)
         if fromTick
-            AddTiming("Shout's search every 5 seconds, in total", MsSince(startedAt))
+            AddTiming("Shout's search every 5 seconds, in total", totalMs)
         else
-            AddTiming("Shout's search, in total", MsSince(startedAt))
+            AddTiming("Shout's search, in total", totalMs)
         endIf
-        AddTiming("- names and reasons for Shout's lists", MsSince(listStartedAt))
+        AddTiming("- names and reasons for Shout's lists", listMs)
     endIf
 EndFunction
 
@@ -1432,7 +1435,7 @@ Function SetShoutLists(Actor[] nearby, Actor[] busy, Actor[] cantJoin)
     _shoutBusyReasons = busyReasons
     _shoutCantJoinNames = cantJoinNames
     _shoutCantJoinReasons = cantJoinReasons
-    if repository.showShoutMessages && (shown != _shoutNearbyShown || !_hasShownShoutNearby)
+    if repository.showShoutCanJoinList && (shown != _shoutNearbyShown || !_hasShownShoutNearby)
         if shown == ""
             Debug.Notification("Shout: nobody can join")
         else
@@ -3474,7 +3477,7 @@ EndFunction
 ; Who was already in the conversation keeps theirs, and so does someone built earlier in it (BuiltHandle): by a room scan or the NPC Event
 ; check, or sent by Shout or with an event. Their actor settings are built again on the next ticks (RefreshStaleActors), as they used to be
 ; on every join and leave
-int[] function BuildNpcsInConversationArray()
+function BuildNpcsInConversationArray()
     int count = Participants.GetSize()
     int[] handles = Utility.CreateIntArray(count)
     Form[] actors = Utility.CreateFormArray(count)
@@ -3561,7 +3564,7 @@ Function RefreshStaleActors()
     endIf
 EndFunction
 
-int[] function UpdateNpcsInConversationArray()
+function UpdateNpcsInConversationArray()
     ; Update NPC details where variables are dynamic. In one call with an SKSE_HTTP.dll that has it: _actorHandleActors holds who each
     ; of _actorHandles is for, as Participants did when they were built (BuildNpcsInConversationArray)
     if SKSE_HTTP.SetInCombatFlags(_actorHandles, _actorHandleActors, mConsts.KEY_ACTOR_ISINCOMBAT) != 1 ; An older SKSE_HTTP.dll
@@ -3965,7 +3968,7 @@ Function AddCustomPCValues(int customActorValuesHandle, Actor actorToBuildCustom
     endIf
 EndFunction
 
-int function BuildContext(bool isConversationStart = false)
+function BuildContext(bool isConversationStart = false)
     WaitForLineDetailsGathering()
     int context = BuildContextDetails(isConversationStart)
     AddEventsToContext(context)

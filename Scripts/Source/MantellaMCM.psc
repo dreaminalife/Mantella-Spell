@@ -60,7 +60,8 @@ int property oid_randomEventAskForHint auto
 int property oid_randomEventMaxDescribed auto
 int property oid_randomEventIncludeFollowers auto
 
-int property oid_showShoutMessages auto
+int property oid_showShoutMessages auto ; Show Who Joins
+int property oid_showShoutCanJoinList auto ; Show Who Can Join
 int property oid_shoutNearbyDistance auto ; Who Is Nearby
 int property oid_shoutNearbyRequireLineOfSight auto
 int property oid_shoutMaxListed auto
@@ -445,7 +446,9 @@ Event OnOptionHighlight (Int optionID)
 		SetInfoText("Your followers nearby can be part of the event. \nDefault: On")
 
 	elseIf optionID == oid_showShoutMessages
-		SetInfoText("Short notes on screen about who can join and who joins.")
+		SetInfoText("A note on screen when someone joins the conversation, or can't join and why. \nDefault: Off")
+	elseIf optionID == oid_showShoutCanJoinList
+		SetInfoText("A note on screen listing who can join, shown each time that changes. \nDefault: Off")
 	elseIf optionID == oid_shoutNearbyDistance
 		SetInfoText("How far from you (in meters) people can be and still hear the conversation. NPCs know they're around, even those who can't join in. \nDefault: 20")
 	elseIf optionID == oid_shoutNearbyRequireLineOfSight

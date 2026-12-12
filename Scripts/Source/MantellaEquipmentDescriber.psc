@@ -59,7 +59,7 @@ int Function AddEquipmentDescription(int handle, Actor actorToDescribeEquipmentO
         _spells = SKSE_HTTP.GetCastableSpellNames(actorToDescribeEquipmentOf, base, SPELL_CAP())
         if !_spells || _spells.Length != SPELL_CAP() ; An older SKSE_HTTP.dll
             _spells = GetSpellListFromActor(actorToDescribeEquipmentOf)
-        else
+        elseIf measure ; Only for the Timings log's label
             _lastSpellsLookedAt = CountListed(_spells)
         endIf
         SKSE_HTTP.setStringArray(equipmentHandle, "Spells", _spells)

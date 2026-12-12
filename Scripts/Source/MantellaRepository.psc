@@ -85,7 +85,8 @@ bool property randomEventHideText auto
 
 ; Shout: switched on from the Conversation Wheel. See MantellaShout.
 ; Most People in Conversation, People Who Must Answer a Group Line and Newcomers Remember are Mantella's own settings (Conversation page)
-bool property showShoutMessages auto
+bool property showShoutMessages auto ; Show Who Joins: "joins the conversation" and "can't join" notes
+bool property showShoutCanJoinList auto ; Show Who Can Join: the note listing who can join, when that changes
 ; Who Can Join: Joining Distance, in meters. Kept under its old name (Hearing Distance decided both before), so saves keep their value.
 ; Never more than Who Is Nearby's Hearing Distance (MantellaShout.JoinDistance)
 float property shoutHearingDistance auto
@@ -211,6 +212,8 @@ function assignDefaultSettings(int lastVersion, bool isFirstInit = false)
             else ; A new game: Joining Distance gets its default further down
                 shoutNearbyDistance = 20
             endIf
+            ; Show Messages became Show Who Joins and Show Who Can Join: both start as it was
+            showShoutCanJoinList = showShoutMessages
         endIf
     EndIf
     ; Version 24 added NPCs Walk Over to Talk (NPCWalkOverOff). Stored the other way round, so it needs no default here

@@ -27,7 +27,8 @@ function RightColumn(MantellaMCM mcm, MantellaRepository Repository) global
     mcm.oid_shoutJoinRequireLineOfSight = mcm.AddToggleOption("Must Be in Sight", MantellaShout.JoinRequiresSight(repository))
     mcm.oid_shoutIncludeFollowers = mcm.AddToggleOption("Include Followers", !repository.shoutExcludeFollowers)
     mcm.oid_shoutMaxCandidates = mcm.AddSliderOption("Most People Described", repository.shoutMaxCandidates)
-    mcm.oid_showShoutMessages = mcm.AddToggleOption("Show Messages", repository.showShoutMessages)
+    mcm.oid_showShoutCanJoinList = mcm.AddToggleOption("Show Who Can Join", repository.showShoutCanJoinList)
+    mcm.oid_showShoutMessages = mcm.AddToggleOption("Show Who Joins", repository.showShoutMessages)
     ; Nearby and Random Events (Events page) find the people they can be about with these too: those people join
     mcm.AddTextOption("Also decides who Nearby and Random", "", mcm.OPTION_FLAG_DISABLED)
     mcm.AddTextOption("Events can be about.", "", mcm.OPTION_FLAG_DISABLED)
@@ -103,5 +104,8 @@ function OptionUpdate(MantellaMCM mcm, int optionID, MantellaRepository Reposito
     elseIf optionID == mcm.oid_showShoutMessages
         Repository.showShoutMessages =! Repository.showShoutMessages
         mcm.SetToggleOptionValue(optionID, Repository.showShoutMessages)
+    elseIf optionID == mcm.oid_showShoutCanJoinList
+        Repository.showShoutCanJoinList =! Repository.showShoutCanJoinList
+        mcm.SetToggleOptionValue(optionID, Repository.showShoutCanJoinList)
     endif
 endfunction

@@ -141,7 +141,8 @@ Int Function SetInCombatFlags(Int[] handles, Form[] people, String key) global n
 ; an array in handle if there is anyone. keys: the array, the name, the distance. 1 when done; 0 from an older SKSE_HTTP.dll
 Int Function FillNearbyForActions(Int handle, String[] keys, Actor[] people, ObjectReference from) global native
 ; Outdoors, the weather (keys[0], with its form ID as text under keys[1] and Weather.GetClassification under keys[2]), and the hour of
-; the day under keys[3], written into handle in one call. An empty keys[0] leaves out the weather, an empty keys[3] the hour.
+; the day under keys[3], written into handle in one call. An empty keys[0] leaves out the weather, an empty keys[3] the hour. A 5th key,
+; if not empty, gets the whole days passed in the game (an SKSE_HTTP.dll from before it returns 0 for 5 keys).
 ; 1 when done; 0 from an older SKSE_HTTP.dll
 Int Function FillWeatherAndHour(Int handle, String[] keys, Actor player) global native
 ; MantellaActorChecks.UnavailableReason for each of people, in one call, as a number each (MantellaActorChecks.ReasonFromCode): 1 free

@@ -169,6 +169,7 @@ string property KEY_CONTEXT_WEATHER = "mantella_weather" auto
 string property KEY_CONTEXT_WEATHER_ID = "mantella_weather_id" auto
 string property KEY_CONTEXT_WEATHER_CLASSIFICATION = "mantella_weather_classification" auto
 string property KEY_CONTEXT_TIME = "mantella_time" auto
+string property KEY_CONTEXT_DAY = "mantella_day" auto ; Whole days passed in the game, sent with the hour
 string property KEY_CONTEXT_INGAMEEVENTS = "mantella_ingame_events" auto
 string property KEY_CONTEXT_NEARBYACTORS = "mantella_nearby_actors" auto
 string property KEY_HEARDLINES = "mantella_heard_lines" auto ; What the Vanilla Dialogues plugin heard, handed over with a request

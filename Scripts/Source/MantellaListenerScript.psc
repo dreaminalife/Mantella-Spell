@@ -827,19 +827,23 @@ string Function CurrentLocationName()
     return "Skyrim"
 EndFunction
 
-; The hour of the day, and with addWeather outdoors the weather, for a check: one call with an SKSE_HTTP.dll that has FillWeatherAndHour.
+; The hour and the day, and with addWeather outdoors the weather, for a check: one call with an SKSE_HTTP.dll that has FillWeatherAndHour.
 ; Not MantellaConversation.AddWeatherAndHour, which keeps the hour for the conversation's later requests
 Function AddCheckWeatherAndHour(int context, bool addWeather)
     MantellaConstants consts = conversation.mConsts
-    string[] keys = new string[4] ; An empty key is left out
+    string[] keys = new string[5] ; An empty key is left out
     if addWeather
         keys[0] = consts.KEY_CONTEXT_WEATHER
         keys[1] = consts.KEY_CONTEXT_WEATHER_ID
         keys[2] = consts.KEY_CONTEXT_WEATHER_CLASSIFICATION
     endIf
     keys[3] = consts.KEY_CONTEXT_TIME
+    keys[4] = consts.KEY_CONTEXT_DAY
     if SKSE_HTTP.FillWeatherAndHour(context, keys, PlayerRef) != 1 ; An older SKSE_HTTP.dll
-        SKSE_HTTP.setInt(context, consts.KEY_CONTEXT_TIME, conversation.GetCurrentHourOfDay())
+        float gameTime = Utility.GetCurrentGameTime()
+        int day = Math.Floor(gameTime)
+        SKSE_HTTP.setInt(context, consts.KEY_CONTEXT_TIME, Math.Floor((gameTime - day) * 24))
+        SKSE_HTTP.setInt(context, consts.KEY_CONTEXT_DAY, day)
         if addWeather
             conversation.AddCurrentWeather(context)
         endIf

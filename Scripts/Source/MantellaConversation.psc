@@ -45,6 +45,7 @@ string _lastSpeakerName = ""
 string _repeatingMessage = ""
 string _location = ""
 int _initialTime = 0
+int _initialDay = 0 ; Whole days passed in the game, read with the hour
 bool _useNarrator = False
 int _lastTopicInfo = 0
 float httpReceivedTime = 0.0
@@ -2541,7 +2542,8 @@ event OnEndConversationActionReceived(Form speaker, string sentence)
     EndConversation()
 endEvent
 
-Function EndConversation()
+; Without sendEndTime, the memories saved get the hour and the day read last
+Function EndConversation(bool sendEndTime = true)
     if _pendingEventKind != ""
         ; Stops the event being generated. Sent right away, while the event request may still be running
         int cancelHandle = SKSE_HTTP.createDictionary()
@@ -2556,6 +2558,11 @@ Function EndConversation()
     _isEarlyTurn = false ; Nothing more is sent for the early turn
     int handle = SKSE_HTTP.createDictionary()
     SKSE_HTTP.setString(handle, mConsts.KEY_REQUESTTYPE,mConsts.KEY_REQUESTTYPE_ENDCONVERSATION)
+    if sendEndTime ; The hour and the day the conversation ended, for when its memories happened
+        int context = SKSE_HTTP.createDictionary()
+        AddWeatherAndHour(context, false, true)
+        SKSE_HTTP.setNestedDictionary(handle, mConsts.KEY_CONTEXT, context)
+    endIf
     SKSE_HTTP.sendLocalhostHttpRequest(handle, repository.HttpPort, mConsts.HTTP_ROUTE_MAIN)
 EndFunction
 
@@ -2564,7 +2571,7 @@ EndFunction
 ; MantellaSoftware is still told, so it saves what the NPCs remember of a conversation it still has. Its reply then finds the quest
 ; stopped and does nothing
 Function EndAfterSaveLoad()
-    EndConversation()
+    EndConversation(false) ; The loaded save's hour isn't when the conversation ended
     CleanupConversation()
 EndFunction
 
@@ -4001,10 +4008,11 @@ Function AddEventsToContext(int context)
     ClearIngameEvent()
 EndFunction
 
-; Outdoors the weather, and the hour, in one call with an SKSE_HTTP.dll that has it. Without readHour, the hour read last is sent again
+; Outdoors the weather, and the hour and the day, in one call with an SKSE_HTTP.dll that has it. Without readHour, the hour and the day read
+; last are sent again
 Function AddWeatherAndHour(int context, bool addWeather, bool readHour)
     if addWeather || readHour
-        string[] keys = new string[4] ; An empty key is left out
+        string[] keys = new string[5] ; An empty key is left out
         if addWeather
             keys[0] = mConsts.KEY_CONTEXT_WEATHER
             keys[1] = mConsts.KEY_CONTEXT_WEATHER_ID
@@ -4012,21 +4020,26 @@ Function AddWeatherAndHour(int context, bool addWeather, bool readHour)
         endIf
         if readHour
             keys[3] = mConsts.KEY_CONTEXT_TIME
+            keys[4] = mConsts.KEY_CONTEXT_DAY
         endIf
         if SKSE_HTTP.FillWeatherAndHour(context, keys, PlayerRef) == 1
             if readHour
                 _initialTime = SKSE_HTTP.getInt(context, mConsts.KEY_CONTEXT_TIME, _initialTime)
+                _initialDay = SKSE_HTTP.getInt(context, mConsts.KEY_CONTEXT_DAY, _initialDay)
             endIf
         else ; An older SKSE_HTTP.dll
             if addWeather
                 AddCurrentWeather(context)
             endIf
             if readHour
-                _initialTime = GetCurrentHourOfDay()
+                float gameTime = Utility.GetCurrentGameTime()
+                _initialDay = Math.Floor(gameTime)
+                _initialTime = Math.Floor((gameTime - _initialDay) * 24)
             endIf
         endIf
     endIf
     SKSE_HTTP.setInt(context, mConsts.KEY_CONTEXT_TIME, _initialTime)
+    SKSE_HTTP.setInt(context, mConsts.KEY_CONTEXT_DAY, _initialDay)
 EndFunction
 
 ; The people nearby for NPC actions: their names and distances, in one call with an SKSE_HTTP.dll that has it. Returns how long the search

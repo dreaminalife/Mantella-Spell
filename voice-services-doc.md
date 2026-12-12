@@ -855,6 +855,44 @@ Why: HeyGen ended Turbo Free on its own site on Nov 30, 2026, but OpenRouter sti
 
 Example: Lydia's voice type is on OpenRouter with HeyGen Turbo Free, and Similarity is Very high in the HeyGen section. Lydia says "[laugh] I'm sworn to carry your burdens." OpenRouter gets the line with "[laughs]", a minute of Lydia's game lines, and HeyGen's settings `similarity: extra_high`, `expressiveness_boost: 0.5`, `language: en`. She sounds like Lydia, and nothing is saved on HeyGen or OpenRouter.
 
+## Step 16: How much speech Pocket TTS clones from
+
+Why: Pocket TTS cloned every voice from one game line, 5 to 10 seconds, because the first design gave each voice type one clip. Kyutai's program takes up to 30 seconds and doesn't say what length works best. A player shared a pack of Pocket TTS voices made from 30 seconds each, which may sound closer to the NPCs. The player now picks the length.
+
+- [x] **Seconds of speech to clone**, under Global settings for Pocket TTS, 10 to 30, 25 by default (Step 18). At 10, a voice is cloned from its top line, as before, and saved voices made from one line keep their names.
+- [x] **Higher joins several lines** from the top of the voice's chosen clips into one sound, with a short pause between two, as long as they fit, pauses included. Kyutai's program uses 30 seconds at most, hence the top of the range.
+- [x] **Every voice gets enough lines.** A new voice gets 4 lines from the game, or 5 above 25 seconds. A voice with too little speech gets more lines the next time it speaks, after the ones the player chose. Raising the setting again later asks again, in the same run.
+- [x] **After a change, each voice is cloned again** the next time it speaks (a few seconds), as its saved voice no longer matches its clips. Lowering it back to 10 goes back to the top line only.
+- [x] **Customization per voice type and per NPC** shows Pocket TTS like the online services when the setting is above 10: Add and Take out, and how many seconds of speech the voice has.
+- [ ] Listen in game: the same voice at 10 and at 30 seconds, and how long a line takes at 30.
+
+Example: the player raises Seconds of speech to clone to 30. Female Nord has 2 chosen lines, of 6 and 8 seconds: 14.5 seconds with the pause. The next time a Female Nord speaks, she is cloned from both, and the game is asked for 3 more lines (a voice at 30 seconds gets 5). Once they come (7, 9 and 6 seconds), the first fits (22 seconds) and the second would make 31.5, so it and the one after it are left out. Her next line is cloned again, from those 22 seconds.
+
+## Step 17: Prepare all voices removed
+
+Why: not needed any more. It asked the game for a clip of every voice type and cloned them all in the background; with Seconds of speech to clone above 10 it would also have asked the game for every short voice's extra lines at once.
+
+- [x] **The Prepare all voices part is gone** from Customization per voice type and per NPC, with its button, its count and its help.
+- [x] **Voices are still made ahead for NPCs who join a conversation**, as before: their voice is cloned as soon as their clips arrive, at a lower priority in a group. A voice type nobody has talked to yet is cloned when one of its NPCs first joins a conversation.
+- [x] **The game is no longer asked for its list of voice types.** An answer to one asked for before the update is ignored.
+- [x] Help texts that named it are reworded: the Seconds of speech to clone help, the online services' voices-on-your-account note, a voice setup's Runs online box, and the Voice Clips How it works.
+
+Example: a player who used Prepare all voices before the update keeps every voice it made. A new voice type, such as a mod's Male Orc Shaman, is cloned when its first NPC joins a conversation; their first line waits up to 10 seconds for its clips, as for any new voice type.
+
+## Step 18: Pocket TTS Temperature, and the clip lists follow Seconds of speech to clone
+
+Why: players want to try a livelier or a steadier Pocket TTS. And after changing Seconds of speech to clone, the clip lists under Voice to change still showed the old length until another voice or service was picked.
+
+- [x] **Temperature**, under Global settings for Pocket TTS, 0.1 to 1, 0.6 by default (Kyutai's own is 0.3, in every language). Lower is steadier and more alike each time, higher livelier and more varied, but it may slur or stumble on words. It is for every NPC: Kyutai's program takes it once, when it starts, not with each line, so it can't be set for one voice.
+- [x] **After a change, Pocket TTS starts again before the next line** (a few seconds, the model is already on the PC). Hear it on the page does the same. Saved voices are kept: the temperature isn't part of them.
+- [x] **At 0.3, Pocket TTS starts exactly as before**, with its language. Any other value, the default 0.6 included, starts it from the language's config.
+- [x] **Defaults: 25 seconds of speech and Temperature 0.6**, picked by listening to the same lines in four voices at every temperature from 0.3 to 1 and every length from 10 to 30 seconds (2026-12-12). After the update every Pocket TTS voice is cloned again the next time it speaks (a few seconds each, once), and a voice with less than 20 seconds of speech gets more lines from the game. A config.ini that already holds these settings keeps its values.
+- [x] **The clip lists follow Seconds of speech to clone** within 3 seconds of a change, with no button to press: Add and Take out show up above 10, Use this one at 10, and the heading shows the new length.
+- [x] The Voice Clips How to change a voice help no longer says Pocket TTS uses one clip.
+- [ ] Listen in game: the same line at 0.3 and at 0.8.
+
+Example: the player sets Temperature to 0.6 while talking to Lydia. Her next line waits a few seconds while Pocket TTS starts again, then she speaks with more rise and fall; her voice is still cloned from the same clips.
+
 # For developers
 
 ## Plain words to code names
@@ -1119,6 +1157,34 @@ A new DLL, MantellaVoiceClips (its own repo, set up like MantellaQuestChecks: Co
 - Wiring: registry `VoiceServiceInfo("OpenRouter", ..., accepts_ipa=False, volume_setting="openrouter_volume", clip_seconds=60, fill_seconds=45, clip_lines=10)`; tts_definitions `OPENROUTER_GROUP` in `ONLINE_SERVICE_GROUPS` and `SERVICE_VOLUMES`. Settings: `openrouter_model`, `openrouter_audio_tags`, `openrouter_speed`, `openrouter_extra_request`, `openrouter_volume`, `openrouter_model_settings`, `openrouter_model_list`, `openrouter_model_facts`.
 - Checked live on 2026-12-03: cloning from a WAV clip on Turbo Free, `voice: "nadine"`, and `provider.options.heygen` reaching HeyGen (`expressiveness_boost` 0.5 accepted, 99 and "bogus" refused; `similarity` "high" accepted, "bogus" refused; a made-up option refused). Then through `OpenRouter.speak_with` with femalenord's 9 clips as MP3 (0.63 MB as a data URI, made in 0.7 s): medium, high, extra_high and max all answered 200; `expressiveness_boost` 0 and 1 gave different sound on a line with no tag; a line took 9 to 11 s (7 s with 2 clips, 0.7 s with `voice: "bram"`), hence `SHORT_LINE_WAIT = 20` and `LONGEST_LINE_WAIT = 40`. GET /api/v1/key answers `{is_free_tier, limit, limit_remaining, usage, ...}` under `data`. The model details page lists 24 voices and only `pcm`.
 - Tests: tests/tts/test_openrouter_voices.py (the clip as MP3 with every line, built-in voices, HeyGen's shared values and a voice's own, a language HeyGen doesn't speak, tags, a model with no rules, Fields to send, the WAV from raw sound, each refusal, the key and the chat key, a key saved while running, Check my key, Add, a fixed model's values), plus the OpenRouter lines in test_model_catalog.py, test_voice_page.py and tests/ui/test_tts_page.py.
+
+## How much speech Pocket TTS clones from (Step 16)
+
+- Setting `pocket_tts_clip_seconds` (int 10-30, default 25 since Step 18, `[TTS]`): `TTSDefinitions.get_pocket_tts_clip_seconds_config_value`, folded into the Pocket TTS part; the name is `POCKET_TTS_CLIP_SECONDS`.
+- registry.py: `VoiceServiceInfo.clip_seconds_setting` names it for Pocket TTS. `with_clip_seconds(seconds)`: up to `requests.MAX_SECONDS` (10) gives `clip_seconds=0, fill_seconds=0` (the top clip); above, `clip_seconds=seconds`, `fill_seconds=seconds - MIN_SECONDS`, `clip_lines=max(4, ceil(fill / MIN_SECONDS))`.
+- model_catalog.py: `with_model_limits` applies it first, from `live_value`, so the page and the next line follow a change at once. Every reader of the lengths already goes through it (the Voice Clips page, `OnlineService._limits`); `PocketTTS._limits` now does too. `ClipVoiceService` reads `clip_lines` from `_limits()` instead of `_info`.
+- pocket_tts.py: the saved voice's name hashes `clips_for(pick)` with `clips_hash`; one clip's hash is its `clip_hash`, so voices made before keep their names at 10. Several clips: `online_service.joined_clips` written to `<key>-<hash>.joined.wav` in the voices folder, exported, then removed.
+- requests.py: `ask_to_top_up(kind, key, count, seconds)` asks again when `seconds` is higher than the last top-up of that voice this run.
+- Tests: test_pocket_tts.py (the lengths at None, 10, 20, 30; one clip as it is and its old name; three clips joined with two pauses; raising the setting clones again), test_voice_clips.py (asked again for a longer voice).
+
+## Prepare all voices removed (Step 17)
+
+- preparing.py keeps only `make_soon` (an NPC who joined), `services_in_use` and the thread; gone: `prepare_all`, `progress`, `Wanted`, `__make_next`, `__voice_types_listed`, `in_use`, `WAITING_FOR_THE_GAME`, `online_only_message` and their constants. `in_background()` is now true only for a group's NPC.
+- requests.py: gone: `ask_for_voice_type_list`, `ask_for_voice_types_in_turn`, `__take_turns`, `on_voice_types`, `IN_TURN_AT_ONCE`, `IN_TURN_LOST_SECONDS`. `LIST` stays only so `__take_in` drops an old list answer (returns 0, the folder is removed); `to_game` no longer writes `list_voice_types`. MantellaVoiceClips.dll still understands it, untouched.
+- voice_clips_ui.py: the `prepare_part` column, `prepares()`, `on_prepare` and the 3-second progress refresh are gone; the 3-second check for delivered clips (`seen`) stays. style.css: `.voice-clips-progress` gone.
+- Tests: test_preparing.py keeps the NPC-who-joins tests, plus nothing asked until an NPC speaks, an old list answer ignored, and a stopped service making no more voices.
+
+## Pocket TTS Temperature, and the clip lists follow the length (Step 18)
+
+- Setting `pocket_tts_temperature` (float slider 0.1-1, default 0.6, `[TTS]`): `TTSDefinitions.get_pocket_tts_temperature_config_value`, folded into the Pocket TTS part; names `POCKET_TTS_TEMPERATURE`, `POCKET_TTS_DEFAULT_TEMPERATURE` (0.6) and `KYUTAI_TEMPERATURE` (0.3: no config, the program starts with its language; also the value used when a config has no such setting). `pocket_tts_clip_seconds` defaults to `POCKET_TTS_DEFAULT_CLIP_SECONDS` (25).
+- Kyutai's server (rust/src/server.rs at v4.0.1) takes only `text`, `voice_url` and `voice_wav` on /tts; `serve` has no --temperature. The temperature is the model config's `default_temperature` (config.rs, 0.3 when missing; only english.yaml writes it). So `serve` is started with `--config <yaml>` instead of `--language` for any other temperature.
+- data/pocket_tts/<language>.yaml: Kyutai's configs of the 7 languages from tag v4.0.1, byte for byte the ones inside pocket-tts.exe 3.3.0 apart from line endings (checked), with Kyutai's MIT licence. Update them with PROGRAM_VERSION.
+- pocket_tts.py `temperature_config(save_folder, language, temperature)`: None at 0.3 or with no value; else writes `voice_programs/pocket-tts/<version>/configs/<language>-temperature-<t>.yaml` once, Kyutai's config with the `default_temperature` line set (added on top when missing).
+- A program started from a config has no language (`Origin::Custom`), so it refuses voice names (model.rs `get_state_for_audio_prompt`). `--default-voice` and every built-in voice in `speak` go by `BUILT_IN_ADDRESS` (defaults.rs `get_predefined_voice`, the same file the program would load). Cloned voices are .safetensors addresses already, unchanged.
+- `_Program.settings` is now (program, language, token, config); a different one restarts it, as a new language does. `PocketTTS.__settings()` reads the setting with `live_value`, so `speak` calls `start()` when the program runs with another config (`__started_as_set`); `is_ready()` is unchanged, so voices of NPCs who join are still made ahead meanwhile (export-voice doesn't use the temperature). A program already on the port (`external`) is used as it is.
+- voice_clips_ui.py `seen`: the shown service's `(clip_seconds, fill_seconds)` joins the state read every 3 seconds, so a change redraws the lists through `on_seen`.
+- Review fixes: the config is written to a `.part` file of its own per process and thread, so two lines at once can't fail each other's write. A restart for new settings (`restarting` in `start()`) doesn't log the model-download warning, and its time-out says it is starting again. Several clips are joined into a `tempfile.mkstemp` file outside the voices folder (was `<key>-<hash>.joined.wav` in it), so two makings of one voice never share it and the clean-up of a voice's old saved voices can't remove it mid-export. `test_kyutais_configs_are_for_the_program_mantella_downloads` checks each config's model revision against `MODEL_REVISIONS`, so the configs can't be left behind when PROGRAM_VERSION moves.
+- Tests: test_pocket_tts.py (0.3 starts with the language; each language's config with the new value; a new temperature restarts before the next line with --config and the built-in voice by address, a cloned voice as it is, and back to the language at 0.3), test_voice_page.py (the lists follow Seconds of speech to clone).
 
 ## Not in scope
 

@@ -552,6 +552,7 @@ event OnHttpReplyReceived(int typedDictionaryHandle)
         SetTimingOn(SKSE_HTTP.getBool(typedDictionaryHandle, mConsts.KEY_TIMINGS_FULL, false))
         _isVoiceCheckOn = SKSE_HTTP.getBool(typedDictionaryHandle, mConsts.KEY_VOICE_CHECKS_ON, false) ; MantellaListenerScript tells MantellaSubtitles.dll
         Listener.SetStartTakesLine(SKSE_HTTP.getBool(typedDictionaryHandle, mConsts.KEY_STARTTAKESLINE, false))
+        Listener.SetAnswerAgainWaits(SKSE_HTTP.getBool(typedDictionaryHandle, mConsts.KEY_ANSWERAGAIN_WAITS, false))
         if _isEarlyTurnPending
             _isEarlyTurnPending = false
             int thisStart = _startNumber
@@ -562,6 +563,8 @@ event OnHttpReplyReceived(int typedDictionaryHandle)
         endIf
     ElseIf replyType == mConsts.KEY_REPLYTYPE_INTERRUPTRECEIVED || replyType == mConsts.KEY_REPLYTYPE_LISTENINGBEFORESTART
         None
+    ElseIf replyType == mConsts.KEY_REPLYTYPE_ANSWERAGAIN
+        AnswerAgainFromEditor()
     ElseIf replyType == mConsts.KEY_REPLYTYPE_SHOWRECEIVED
         ; Shown once the picture is taken, so the note isn't in it
         If SKSE_HTTP.getBool(typedDictionaryHandle, mConsts.KEY_SHOW_TAKEN, false)
@@ -693,7 +696,33 @@ Function GivePlayerTheTurn()
         sendRequestForVoiceTranscribe()
     Else
         ShowRepeatingMessage("Awaiting player input...")
+        WaitForAnswerAgain()
     EndIf
+EndFunction
+
+; The player types or uses push to talk, so nothing reaches MantellaSoftware until their line, and Answer again in its conversation editor
+; couldn't reach the game. So the game asks now, and the reply comes once Answer again is clicked (AnswerAgainFromEditor). Whatever the game
+; sends next ends the wait, with a reply that is ignored. One request per turn, nothing repeats. Not with an older MantellaSoftware: it
+; doesn't know the request, and its error reply would end the conversation
+Function WaitForAnswerAgain()
+    if _hasBeenStopped || _isEarlyTurn || !Listener.AnswerAgainWaits()
+        return
+    endIf
+    int handle = SKSE_HTTP.createDictionary()
+    SKSE_HTTP.setString(handle, mConsts.KEY_REQUESTTYPE, mConsts.KEY_REQUESTTYPE_WAITFORANSWERAGAIN)
+    SKSE_HTTP.sendLocalhostHttpRequest(handle, repository.HttpPort, mConsts.HTTP_ROUTE_MAIN)
+EndFunction
+
+; Answer again was clicked in MantellaSoftware's conversation editor during the player's turn (WaitForAnswerAgain). The game sends "." as if
+; the player typed it, and the NPCs answer again. A line still being typed in the text box isn't sent (GetPlayerTextInput)
+Function AnswerAgainFromEditor()
+    if !IsRunning() || _hasBeenStopped || !_does_accept_player_input || _isEarlyTurn
+        return ; The player's line, an event or the end went out first
+    endIf
+    _does_accept_player_input = False ; The text box and the push-to-talk key do nothing now
+    _answerAgainCount += 1
+    ClearRepeatingMessage()
+    sendRequestForPlayerInput(".", updateContext=True)
 EndFunction
 
 ; The first reply after the start ends the early turn. With the player's turn, what the player typed meanwhile is sent now, and a
@@ -715,8 +744,10 @@ Function EndEarlyTurn(bool isPlayersTurn)
     ElseIf (wasListening)
         _does_accept_player_input = True
         sendRequestForVoiceTranscribe()
+    Else
+        ; The player still has the turn: the text box or the push-to-talk key works as usual from now on
+        WaitForAnswerAgain()
     EndIf
-    ; Otherwise the player still has the turn: the text box or the push-to-talk key works as usual from now on
 EndFunction
 
 ; Without buildNewNearby, the people nearby whose actor settings aren't built yet go with a later request (AddShoutValues)
@@ -2990,6 +3021,7 @@ Function SendListenBeforeStart()
 EndFunction
 
 bool _isTextBoxOpen = false ; One text box at a time: presses while it is open are ignored
+int _answerAgainCount = 0 ; Each Answer again from the conversation editor during the player's turn (AnswerAgainFromEditor)
 
 ; The text box opens right away. The game's details for the line are gathered on another thread while the player types (StartLineDetails),
 ; so after Enter only the events are added: gathering them took about a second, more in a crowded place
@@ -2998,6 +3030,7 @@ function GetPlayerTextInput()
         return
     endif
     _isTextBoxOpen = true
+    int answerAgainCount = _answerAgainCount
     StartLineDetails()
 
     UIExtensions.InitMenu("UITextEntryMenu")
@@ -3009,6 +3042,8 @@ function GetPlayerTextInput()
         _does_accept_player_input = False ; Before the details are gathered, so the talk key does nothing meanwhile
         ClearRepeatingMessage()
         SendTypedLine(result) ; Takes what was gathered (TakeLineDetails)
+    elseIf (result && result != "" && answerAgainCount != _answerAgainCount)
+        Debug.Notification("Your line wasn't sent: Answer again was clicked")
     endIf
     _lineDetailsId += 1 ; Closed without a line, or the line went out: what may still be being gathered is unused
 endFunction

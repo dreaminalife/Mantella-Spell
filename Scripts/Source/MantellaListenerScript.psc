@@ -1507,6 +1507,7 @@ float _lineFinishedAt = 0.0 ; When the player pressed Enter on the line they say
 int _actorExtrasChecks = 0 ; How many people's race and the rest from SKSE_HTTP were the game's own this session (MantellaConversation.AddActorExtras). -1 once they differed
 int _actorBatchChecks = 0 ; How many people SKSE_HTTP built in one call had the base the game gives this session (MantellaConversation.BuildActorSettings). -1 once one differed
 bool _startTakesLine = false ; MantellaSoftware takes the line said to the room with the start, as its last init reply said. An older one waits for the player's turn
+bool _answerAgainWaits = false ; MantellaSoftware takes the request that waits for Answer again in its conversation editor, as its last init reply said
 
 ; Finds who is nearby, and builds the basics of the nearest, on another thread: while the player types, or since Shout was switched on.
 ; With withPlayer, also the player's full actor settings, which a conversation said to the room starts with. Returns the scan's id, for
@@ -1683,6 +1684,16 @@ EndFunction
 
 bool Function StartTakesLine()
     return _startTakesLine
+EndFunction
+
+; From each init reply. An older MantellaSoftware doesn't know the request (MantellaConversation.WaitForAnswerAgain), and its error reply
+; would end the conversation
+Function SetAnswerAgainWaits(bool waits)
+    _answerAgainWaits = waits
+EndFunction
+
+bool Function AnswerAgainWaits()
+    return _answerAgainWaits
 EndFunction
 
 ; The steps are kept in arrays made once, and AddTiming and AddTimings change them without calling the game, so a step another thread

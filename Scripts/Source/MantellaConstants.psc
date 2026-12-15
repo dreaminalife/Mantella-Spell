@@ -51,6 +51,11 @@ string property KEY_REPLYTYPE_INTERRUPTRECEIVED = "mantella_interrupt_received" 
 string property KEY_REQUESTTYPE_SHOW = "mantella_show" auto
 string property KEY_REPLYTYPE_SHOWRECEIVED = "mantella_show_received" auto
 string property KEY_SHOW_TAKEN = "mantella_show_taken" auto ; False if the picture couldn't be taken
+; Answer again in MantellaSoftware's conversation editor, while the player types or uses push to talk: sent at the start of the player's
+; turn, and answered once Answer again is clicked. Any other request ends the wait
+string property KEY_REQUESTTYPE_WAITFORANSWERAGAIN = "mantella_wait_for_answer_again" auto
+string property KEY_REPLYTYPE_ANSWERAGAIN = "mantella_answer_again" auto
+string property KEY_ANSWERAGAIN_WAITS = "mantella_answer_again_waits" auto ; In the init reply: MantellaSoftware takes the request above
 
 string property KEY_REQUESTTYPE_NPCINITIATIVE = "mantella_npc_initiative_check" auto
 string property KEY_REPLYTYPE_NPCINITIATIVE = "mantella_npc_initiative_result" auto

@@ -629,6 +629,9 @@ function ContinueConversation(string nextAction, int handle)
         endIf
         RequestContinueConversation()
     elseIf(nextAction == mConsts.KEY_REPLYTYPE_NPCTALK)
+        ; The NPCs have the turn: "Listening..." isn't true anymore. Answer again in MantellaSoftware's conversation editor answers the
+        ; request that listened for the player's voice with this
+        ClearRepeatingMessage()
         _npcLinesReceived += 1
         ; Debug.Trace((Utility.GetCurrentRealTime() - httpReceivedTime) + " seconds to realise NPC needs to respond", 2)
         int npcTalkHandle = SKSE_HTTP.getNestedDictionary(handle, mConsts.KEY_REPLYTYPE_NPCTALK)

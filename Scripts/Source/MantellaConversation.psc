@@ -139,6 +139,16 @@ bool _isEarlyListening = false ; The microphone started listening during the ear
 Actor[] _startActors ; Who the conversation starts with, so the microphone hears their names from the first line
 bool _isWalkingOver = false ; NPCs Walk Over to Talk sent someone over to the player who hasn't arrived yet
 bool _isTimingOn = false ; This script's copy of whether MantellaSoftware's Timings log is at Full, kept by MantellaListenerScript (see Timings)
+bool _isVoiceCheckOn = false ; This script's copy of whether MantellaSoftware's Voices log is at Full, kept by MantellaListenerScript (see Voice checks)
+float _checkSayAt = 0.0 ; Voice checks: the real time just before the last checked line's Say. 0 before the first
+float _checkTalkStartedAt = 0.0 ; When the talking check first saw someone talking after that Say. 0 if it didn't
+float _checkTalkEndedAt = 0.0 ; When it last saw them stop. 0 if it didn't
+int _checkTalkStarts = 0 ; How often it saw someone start talking after that Say
+bool _checkWasTalkingAtSay = false ; The talking check said someone was talking right before that Say
+bool _checkFinishWaitGaveUp = false ; The wait for the speaker to finish reached its limit (NPC speaking too long)
+int _checkLineNumber = 0 ; Lines checked in this conversation
+string _checkLastSpeaker = "" ; Who said the last checked line, until its end was noted (CheckLineEnd)
+float _checkLastLength = 0.0 ; How long that line is, as MantellaSoftware sent it, in seconds
 
 ; Never assigned, so always None: arrays are cleared with these. Assigning None to an array fails in the game ("Cannot cast from None to
 ; Actor[]"), and a local array declared "= None" then can't take an array at all, so it stays None
@@ -336,6 +346,7 @@ EndFunction
 
 function StartConversation(Actor[] actorsToStartConversationWith)
     _isTimingOn = Listener.IsTimingOn() ; Starting the quest reset this script's copy
+    _isVoiceCheckOn = Listener.IsVoiceCheckOn()
     _startNumber += 1
     int thisStart = _startNumber
     ; Cleared right away, so an early return can't leave it set for the next conversation
@@ -459,6 +470,7 @@ function StartConversation(Actor[] actorsToStartConversationWith)
         Debug.Trace("Mantella: a conversation start was ended, or its save loaded, while it was built. Not sent")
         return
     endIf
+    AddVoiceChecks(handle) ; Before the timings, which go right before the heard lines
     if _isTimingOn
         AddTiming("Getting the start ready, putting the people in included", MsSince(startedAt))
         AddTiming("- the game's details for the start (location, weather, events, people nearby for actions)", contextMs)
@@ -495,6 +507,19 @@ EndFunction
 
 Function SetIsTalking(bool isTalking)
     _isTalking = isTalking
+    if _isVoiceCheckOn ; Voice checks: when the speaker of the last line started and stopped talking
+        if _checkSayAt > 0.0
+            float now = Utility.GetCurrentRealTime()
+            if isTalking
+                if _checkTalkStartedAt <= 0.0
+                    _checkTalkStartedAt = now
+                endIf
+                _checkTalkStarts += 1
+            else
+                _checkTalkEndedAt = now
+            endIf
+        endIf
+    endIf
 EndFunction
 
 bool Function GetIsTalking()
@@ -525,6 +550,7 @@ event OnHttpReplyReceived(int typedDictionaryHandle)
     ; Debug.Trace((Utility.GetCurrentRealTime() - httpReceivedTime) + " seconds to determine reply type", 2)
     IF replyType == mConsts.KEY_REPLYTTYPE_INITCOMPLETED
         SetTimingOn(SKSE_HTTP.getBool(typedDictionaryHandle, mConsts.KEY_TIMINGS_FULL, false))
+        _isVoiceCheckOn = SKSE_HTTP.getBool(typedDictionaryHandle, mConsts.KEY_VOICE_CHECKS_ON, false) ; MantellaListenerScript tells MantellaSubtitles.dll
         Listener.SetStartTakesLine(SKSE_HTTP.getBool(typedDictionaryHandle, mConsts.KEY_STARTTAKESLINE, false))
         if _isEarlyTurnPending
             _isEarlyTurnPending = false
@@ -763,6 +789,7 @@ function RequestContinueConversation(bool updateInGameEvents = false, bool build
             microphoneEnabledLastKnownStatus = repository.microphoneEnabled
         endIf
 
+        AddVoiceChecks(handle) ; Before the timings, which go right before the heard lines
         if _isTimingOn
             if wasShouting
                 AddTiming("Getting the next request ready", MsSince(startedAt))
@@ -818,9 +845,18 @@ function ProcessNpcSpeak(int handle)
         if lineToSpeak != lineToSpeakError
             Topic topicToUse = GetTopicToUse(topicID)
             bool isPlayer = speaker == PlayerRef
+            ; Voice checks: the voice type before and right after setting MantellaVoice00, read back from the game. Only read after
+            ; setting it, so the time between setting it, Say and switching it back stays as it is without the checks
+            bool checking = _isVoiceCheckOn && !isNarration
+            VoiceType voiceBefore = None
+            VoiceType voiceSet = None
             if isPlayer
                 VoiceType orgRaceDefaultVoice = SKSE_HTTP.GetRaceDefaultVoiceType(speaker)
                 SKSE_HTTP.SetRaceDefaultVoiceType(speaker,MantellaVoice00)
+                if checking
+                    voiceBefore = orgRaceDefaultVoice
+                    voiceSet = SKSE_HTTP.GetRaceDefaultVoiceType(speaker)
+                endIf
 
                 NpcSpeak(speaker, lineToSpeak, topicToUse, false, lineDuration)
                 SKSE_HTTP.SetRaceDefaultVoiceType(speaker,orgRaceDefaultVoice)
@@ -829,10 +865,18 @@ function ProcessNpcSpeak(int handle)
                 ; Debug.Trace((Utility.GetCurrentRealTime() - httpReceivedTime) + " seconds to get orinal voice type", 2)
                 SKSE_HTTP.SetVoiceType(speaker, MantellaVoice00)
                 ; Debug.Trace((Utility.GetCurrentRealTime() - httpReceivedTime) + " seconds to set voice type", 2)
+                if checking
+                    voiceBefore = orgVoice
+                    voiceSet = SKSE_HTTP.GetVoiceType(speaker)
+                endIf
 
                 NpcSpeak(speaker, lineToSpeak, topicToUse, isNarration, lineDuration)
                 SKSE_HTTP.SetVoiceType(speaker, orgVoice)
             endif
+            if checking
+                float switchedBackAt = Utility.GetCurrentRealTime()
+                CheckLine(speaker, speakerName, isPlayer, topicID, SKSE_HTTP.getFloat(handle, mConsts.KEY_ACTOR_DURATION, 0), voiceBefore, voiceSet, switchedBackAt)
+            endIf
             _lastNpcToSpeak = speaker
             _lastSpeakerName = speakerName
             ; Track the topic of the last voiceline actually played so that GetNextTopicID()
@@ -885,6 +929,15 @@ endFunction
 
 function NpcSpeak(Actor actorSpeaking, string lineToSay, Topic topicToUse, bool isSpokenByNarrator, float lineDuration)
     MantellaSubtitles.SetInjectTopicAndSubtitleForSpeaker(actorSpeaking, topicToUse, lineToSay)
+    if _isVoiceCheckOn ; Voice checks: everything about this line is timed from here. Not a narration's: it isn't checked
+        if !isSpokenByNarrator
+            _checkTalkStartedAt = 0.0
+            _checkTalkEndedAt = 0.0
+            _checkTalkStarts = 0
+            _checkWasTalkingAtSay = _isTalking
+            _checkSayAt = Utility.GetCurrentRealTime()
+        endIf
+    endIf
     actorSpeaking.Say(topicToUse, abSpeakInPlayersHead=isSpokenByNarrator)
     ; Debug.Trace((Utility.GetCurrentRealTime() - httpReceivedTime) + " seconds to start speaking", 2)
     If (!isSpokenByNarrator)
@@ -916,6 +969,106 @@ function WaitForNpcToStartSpeaking(Actor actorSpeaking)
     endWhile
     ; The spell stays on: a line that starts later is still noticed at the spell's next check
 endfunction
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;        Voice checks         ;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+; For MantellaSoftware's Voices log at Full (see MantellaListenerScript's Voice checks): what this script saw of each line. With
+; MantellaSubtitles.dll's own report of the line, it tells apart why an NPC is silent while the subtitle races by: the voice type wasn't
+; MantellaVoice00 when the game picked the file, the game played another file than the one MantellaSoftware wrote, or the NPC was busy
+; with something else
+
+; The line that just started: the voice types, when the NPC started talking and when the voice type was switched back, all counted from
+; Say, and where the NPC is
+Function CheckLine(Actor speaker, string speakerName, bool isPlayer, int topicID, float lineLength, VoiceType voiceBefore, VoiceType voiceSet, float switchedBackAt)
+    _checkLineNumber += 1
+    string check = "Line " + _checkLineNumber + " by " + speakerName + " (" + MantellaActorChecks.FormIdHex(speaker.GetFormID()) + "), topic " + topicID + ", " + lineLength + " s long."
+    string voiceKind = "Voice type"
+    if isPlayer
+        voiceKind = "The player's race's voice type"
+    endIf
+    check += " " + voiceKind + " before: " + VoiceTypeName(voiceBefore) + "; read back after setting MantellaVoice00: " + VoiceTypeName(voiceSet)
+    if voiceSet != MantellaVoice00
+        check += " (NOT MantellaVoice00: the game looks for the line's voice file in another folder)"
+    endIf
+    check += "."
+    if _checkWasTalkingAtSay
+        check += " The talking check already said someone was talking right before Say."
+    endIf
+    if _checkTalkStartedAt > 0.0
+        check += " Seen talking " + MsBetween(_checkSayAt, _checkTalkStartedAt) + " ms after Say."
+    else
+        check += " Not seen talking within the half second waited."
+    endIf
+    check += " Voice type switched back " + MsBetween(_checkSayAt, switchedBackAt) + " ms after Say."
+    ; Someone with no body loaded or far away can't be heard, and someone in a scene or in the game's own dialogue may say other lines
+    check += " Body loaded: " + speaker.Is3DLoaded()
+    if !isPlayer
+        check += ", " + (speaker.GetDistance(PlayerRef) as int) + " units from the player"
+        string sceneNote = MantellaActorChecks.SceneDetails(speaker)
+        if sceneNote != ""
+            check += ", in " + sceneNote
+        endIf
+        if speaker.IsInDialogueWithPlayer()
+            check += ", in the game's own dialogue with the player"
+        endIf
+    endIf
+    check += "."
+    if _checkLineNumber == 1
+        ; How busy the game's scripts are: every wait in the line's checks takes at least this long
+        float waitStartedAt = Utility.GetCurrentRealTime()
+        Utility.Wait(0.01)
+        check += " A 0.01 s wait took " + MsBetween(waitStartedAt, Utility.GetCurrentRealTime()) + " ms. MantellaSubtitles.dll checks lines too: " + Listener.HasLineCheckDll() + "."
+    endIf
+    Listener.AddVoiceCheck(check)
+    _checkLastSpeaker = speakerName
+    _checkLastLength = lineLength
+EndFunction
+
+; The end of the last checked line, once the next line has waited for it, or the conversation ends: when the talking check saw the NPC
+; stop, and how long the wait took. The talking check looks about once a second, so the times are a second off at most
+Function CheckLineEnd(string when, float waitStartedAt)
+    if _checkLastSpeaker == ""
+        return
+    endIf
+    float now = Utility.GetCurrentRealTime()
+    string check = "Line " + _checkLineNumber + " by " + _checkLastSpeaker + " (" + _checkLastLength + " s long): "
+    if _checkFinishWaitGaveUp
+        check += "the talking check still said they were talking when the wait gave up (NPC speaking too long)"
+    elseIf _checkTalkEndedAt > 0.0 && _checkTalkEndedAt >= _checkTalkStartedAt
+        check += "the talking check saw them stop " + MsBetween(_checkSayAt, _checkTalkEndedAt) + " ms after Say"
+    elseIf _checkTalkStartedAt > 0.0
+        check += "the talking check never saw them stop"
+    else
+        check += "the talking check never saw them talk"
+    endIf
+    check += " (it looks about once a second; seen starting " + _checkTalkStarts + " time(s))."
+    if waitStartedAt > 0.0
+        check += " The next line waited " + MsBetween(waitStartedAt, now) + " ms for them to finish."
+    endIf
+    check += " Noted " + MsBetween(_checkSayAt, now) + " ms after Say, " + when + "."
+    Listener.AddVoiceCheck(check)
+    _checkLastSpeaker = ""
+EndFunction
+
+string Function VoiceTypeName(VoiceType voice)
+    if !voice
+        return "none"
+    elseIf voice == MantellaVoice00
+        return "MantellaVoice00"
+    endIf
+    return MantellaActorChecks.FormIdHex(voice.GetFormID())
+EndFunction
+
+int Function MsBetween(float startedAt, float endedAt)
+    return ((endedAt - startedAt) * 1000.0) as int
+EndFunction
+
+Function AddVoiceChecks(int handle)
+    if _isVoiceCheckOn
+        Listener.AddVoiceChecks(handle)
+    endIf
+EndFunction
 
 string function GetActorName(actor actorToGetName)
     string actorName = actorToGetName.GetDisplayName()
@@ -1903,11 +2056,12 @@ Function TrySendPendingEvent()
         AddTimings(handle)
     endIf
     ; Gathering the above takes a moment. If the player ended the conversation meanwhile, MantellaSoftware was told to cancel the event
-    ; before this request existed, so it would write the event anyway. Only AddHeardLines comes between this check and the send. It can
-    ; wait for a moment, but goes after the check, so heard lines are never taken for a request that isn't sent
+    ; before this request existed, so it would write the event anyway. Only AddVoiceChecks and AddHeardLines come between this check and
+    ; the send. AddHeardLines can wait for a moment, but both go after the check, so nothing is taken for a request that isn't sent
     if _hasBeenStopped || _pendingEventKind != kind
         return
     endIf
+    AddVoiceChecks(handle)
     AddHeardLines(handle)
     SKSE_HTTP.sendLocalhostHttpRequest(handle, repository.HttpPort, mConsts.HTTP_ROUTE_MAIN)
 EndFunction
@@ -2563,6 +2717,10 @@ Function EndConversation(bool sendEndTime = true)
         AddWeatherAndHour(context, false, true)
         SKSE_HTTP.setNestedDictionary(handle, mConsts.KEY_CONTEXT, context)
     endIf
+    if _isVoiceCheckOn
+        CheckLineEnd("when the conversation was ended", 0.0)
+        AddVoiceChecks(handle)
+    endIf
     SKSE_HTTP.sendLocalhostHttpRequest(handle, repository.HttpPort, mConsts.HTTP_ROUTE_MAIN)
 EndFunction
 
@@ -2579,6 +2737,9 @@ Function CleanupConversation()
     int i = 0
     if _isTimingOn
         ClearTimings()
+    endIf
+    if _isVoiceCheckOn ; MantellaSoftware ended it: the note goes with the next request
+        CheckLineEnd("when the conversation ended", 0.0)
     endIf
     ClearParticipants()
     ClearRepeatingMessage()
@@ -2694,6 +2855,7 @@ function sendRequestForPlayerInput(string playerInput, bool updateContext)
         AddShoutValues(handle)
         int shoutMs = MsSince(shoutStartedAt)
 
+        AddVoiceChecks(handle) ; Before the timings, which go right before the heard lines
         if _isTimingOn
             if gathered != 0
                 AddTiming("The game's details for the line, gathered while you typed (who is in a fight, weather, hour, quest checks)", _lineDetailsMs)
@@ -2969,10 +3131,15 @@ endFunction
 function WaitForNpcToFinishSpeaking(Actor speaker, Actor lastNpcToSpeak)
     ; if this is the start of the conversation there is no need to wait, so skip this function entirely
     if lastNpcToSpeak != None
-        ; if the current NPC did not speak last in a multi-NPC conversation, 
+        float waitStartedAt = 0.0
+        if _isVoiceCheckOn
+            _checkFinishWaitGaveUp = false
+            waitStartedAt = Utility.GetCurrentRealTime()
+        endIf
+        ; if the current NPC did not speak last in a multi-NPC conversation,
         ; wait for the last NPC to finish speaking to avoid interrupting
         ; and then cast the IsTalking spell on the current NPC (mainly to check that they are not speaking non-Mantella voicelines)
-        if speaker != lastNpcToSpeak 
+        if speaker != lastNpcToSpeak
             WaitForSpecificNpcToFinishSpeaking(lastNpcToSpeak)
             speaker.RemoveSpell(MantellaIsTalkingSpell)
             speaker.AddSpell(MantellaIsTalkingSpell, False)
@@ -2980,6 +3147,13 @@ function WaitForNpcToFinishSpeaking(Actor speaker, Actor lastNpcToSpeak)
         endIf
         ; wait for the current NPC to finish speaking before starting the next voiceline
         WaitForSpecificNpcToFinishSpeaking(speaker)
+        if _isVoiceCheckOn
+            string waitedFor = "before the next line"
+            if speaker != lastNpcToSpeak
+                waitedFor = "before the next line, by someone else, who was waited for too"
+            endIf
+            CheckLineEnd(waitedFor, waitStartedAt)
+        endIf
     endIf
 endFunction
 
@@ -2991,6 +3165,7 @@ function WaitForSpecificNpcToFinishSpeaking(Actor selectedNpc)
         totalWaitTime += waitTime
         if totalWaitTime > 10 ; note that this isn't really in seconds due to the overhead of the loop running
             Debug.Notification("NPC speaking too long, ending wait...")
+            _checkFinishWaitGaveUp = true
             _isTalking = false
         endIf
     endWhile

@@ -101,6 +101,9 @@ string property KEY_GAME_LINE_READY_MS = "mantella_game_line_ready_ms" auto ; Wi
 string property KEY_GAME_READING_MS = "mantella_game_reading_ms" auto ; With the first request after an event's Show What Happened box: milliseconds the player had it open
 string property KEY_GAME_REQUEST_READY_MS = "mantella_game_request_ready_ms" auto ; With an NPC Initiative or NPC Event check, or a Conversation, Nearby or Random Event: milliseconds the game took to get it ready, not counting a text box
 string property KEY_TIMINGS_FULL = "mantella_timings_full" auto ; In the init reply: the Timings log is at Full, so the game measures its steps. Otherwise it measures nothing
+; Voices log at Full: what the game did with each NPC line (MantellaConversation's voice checks), sent with its next request
+string property KEY_VOICE_CHECKS_ON = "mantella_voice_checks_on" auto ; In the init reply and the replies when a save loads: the Voices log is at Full, so the game checks each line
+string property KEY_GAME_VOICE_CHECKS = "mantella_game_voice_checks" auto ; What the game found, one entry a line, in the order they happened
 string property KEY_REPLYTYPE_SHOUT_ADDACTOR = "mantella_shout_add_actor" auto
 string property KEY_SHOUT_ADDACTOR_REFIDS = "mantella_shout_add_actor_refids" auto ; Everyone the line was spoken to, added in one step
 string property KEY_SHOUT_UNAVAILABLE = "mantella_shout_unavailable" auto

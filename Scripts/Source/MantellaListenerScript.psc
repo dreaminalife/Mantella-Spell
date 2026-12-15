@@ -1392,6 +1392,9 @@ event OnHttpReplyReceived(int typedDictionaryHandle)
     if SKSE_HTTP.hasKey(typedDictionaryHandle, consts.KEY_TIMINGS_FULL)
         SetTimingOn(SKSE_HTTP.getBool(typedDictionaryHandle, consts.KEY_TIMINGS_FULL, false))
     endIf
+    if SKSE_HTTP.hasKey(typedDictionaryHandle, consts.KEY_VOICE_CHECKS_ON)
+        SetVoiceCheckOn(SKSE_HTTP.getBool(typedDictionaryHandle, consts.KEY_VOICE_CHECKS_ON, false))
+    endIf
     string replyType = SKSE_HTTP.getString(typedDictionaryHandle, consts.KEY_REPLYTYPE, "")
     if replyType == consts.KEY_REPLYTYPE_NPCEVENT
         OnNpcEventResult(typedDictionaryHandle)
@@ -1496,6 +1499,10 @@ bool _isTimingOn = false ; MantellaSoftware's Timings log is at Full, as its las
 string[] _timingSteps ; Timings log at Full: the game's steps since its last request, in the order they ended (AddTiming). 128 places
 int[] _timingMs ; How long each took, in milliseconds, in the same order
 int _timingCount = 0 ; How many of their places are used
+bool _isVoiceCheckOn = false ; MantellaSoftware's Voices log is at Full, as its last init reply or save load reply said. Otherwise no line is checked
+bool _hasLineCheckDll = false ; MantellaSubtitles.dll checks the lines too (an older one can't)
+string[] _voiceChecks ; Voices log at Full: what the game found about its lines since its last request (AddVoiceCheck). 64 places
+int _voiceCheckCount = 0 ; How many of their places are used
 float _lineFinishedAt = 0.0 ; When the player pressed Enter on the line they say to the room, in real time
 int _actorExtrasChecks = 0 ; How many people's race and the rest from SKSE_HTTP were the game's own this session (MantellaConversation.AddActorExtras). -1 once they differed
 int _actorBatchChecks = 0 ; How many people SKSE_HTTP built in one call had the base the game gives this session (MantellaConversation.BuildActorSettings). -1 once one differed
@@ -1752,4 +1759,95 @@ Function SetTimingOn(bool isOn)
     if !isOn
         _timingCount = 0
     endIf
+EndFunction
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;        Voice checks         ;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+; For MantellaSoftware's Voices log at Full: what the game did with each NPC line, to find out why NPCs are silent while their subtitles
+; race by (MantellaConversation.CheckLine and the lines before it). Kept here until a request carries them, as MantellaConversation's
+; values reset at each conversation start. MantellaSubtitles.dll checks each line too, from inside the game: those reports are added
+; when the checks are sent. Off, nothing is checked, and each line only pays a true/false check
+
+; The init reply and the replies when a save loads say whether the Voices log is at Full. Told to MantellaSubtitles.dll each time, as a
+; save load starts it off again while the save keeps this switch
+Function SetVoiceCheckOn(bool isOn)
+    if isOn || _isVoiceCheckOn
+        _hasLineCheckDll = MantellaSubtitles.SetLineChecksOn(isOn)
+    endIf
+    _isVoiceCheckOn = isOn
+    if !isOn
+        _voiceCheckCount = 0
+    endIf
+EndFunction
+
+bool Function IsVoiceCheckOn()
+    return _isVoiceCheckOn
+EndFunction
+
+bool Function HasLineCheckDll()
+    return _hasLineCheckDll
+EndFunction
+
+Function AddVoiceCheck(string check)
+    if !_isVoiceCheckOn
+        return
+    endIf
+    if !_voiceChecks
+        _voiceChecks = new string[64]
+        _voiceCheckCount = 0
+    endIf
+    if _voiceCheckCount >= 64
+        ; Nothing was sent for a long time. The older half goes: the newest are wanted
+        int i = 0
+        while i < 32
+            int from = i + 32 ; Worked out first, as the compiler can reuse one temporary for an index and a value
+            _voiceChecks[i] = _voiceChecks[from]
+            i += 1
+        endWhile
+        _voiceCheckCount = 32
+    endIf
+    int place = _voiceCheckCount
+    _voiceChecks[place] = check
+    _voiceCheckCount = place + 1
+EndFunction
+
+; Puts the checks kept so far on the request, with MantellaSubtitles.dll's reports of the lines that finished, and forgets them
+Function AddVoiceChecks(int handle)
+    if !_isVoiceCheckOn
+        return
+    endIf
+    string[] dllReports
+    if _hasLineCheckDll
+        dllReports = MantellaSubtitles.TakeLineReports()
+    endIf
+    int dllCount = 0
+    if dllReports
+        dllCount = dllReports.Length
+    endIf
+    int count = _voiceCheckCount
+    if count + dllCount <= 0 || count + dllCount > 128
+        if count + dllCount > 128
+            Debug.Trace("Mantella: too many voice checks for one request, dropped")
+        endIf
+        _voiceCheckCount = 0
+        return
+    endIf
+    ; Taken and emptied first, so a check added meanwhile goes with the next request
+    string[] checks = _voiceChecks
+    _voiceChecks = new string[64]
+    _voiceCheckCount = 0
+    string[] all = Utility.CreateStringArray(count + dllCount)
+    int i = 0
+    while i < count
+        all[i] = "Game script: " + checks[i]
+        i += 1
+    endWhile
+    int j = 0
+    while j < dllCount
+        int place = count + j ; Worked out first, as the compiler can reuse one temporary for an index and a value
+        all[place] = "MantellaSubtitles.dll: " + dllReports[j]
+        j += 1
+    endWhile
+    SKSE_HTTP.setStringArray(handle, conversation.mConsts.KEY_GAME_VOICE_CHECKS, all)
 EndFunction

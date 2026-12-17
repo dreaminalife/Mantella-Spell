@@ -468,7 +468,7 @@ Why later: a general AI is slower than a dedicated speech service, so every line
 
 ## Part 3: Proofread What You Said
 
-Even the best speech service mishears Skyrim names ("lydias" for Lydia, "white run" for Whiterun), and typed lines have typos. The NPCs then answer the wrong words. Proofread What You Said fixes that with a second, fast AI model that corrects clear mistakes before the NPCs get the line. It's a switch on the **Large Language Model** page, off by default.
+Even the best speech service mishears Skyrim names ("lydias" for Lydia, "white run" for Whiterun), and typed lines have typos. The NPCs then answer the wrong words. Proofread What You Said fixes that with a second, fast AI model that corrects clear mistakes before the NPCs get the line. It's a switch on the **Other** page, next to Voice Player Input, off by default.
 
 ### What it fixes, and what it leaves alone
 
@@ -494,7 +494,8 @@ Even the best speech service mishears Skyrim names ("lydias" for Lydia, "white r
 
 ### What the player sets
 
-- **Large Language Model** page: **Proofread What You Said**, **Proofreading LLM Service**, **Proofreading Model**, **Lines It Reads** (6), **Give Up After** (10 seconds), and **Proofreading LLM Parameters** (`{"max_tokens": 5000, "temperature": 0}`).
+- **Other** page, Advanced part, next to Voice Player Input: **Proofread What You Said**, **Lines It Reads** (6) and **Give Up After** (10 seconds).
+- **Large Language Model** page: **Proofreading LLM Service**, **Proofreading Model** and **Proofreading LLM Parameters** (`{"max_tokens": 5000, "temperature": 0}`).
 - **Prompts** page: **Proofreading Prompt**, in prompt profiles like every other prompt. Every conversation variable works in it, plus `{recent_lines}` (the last few lines). `{if spoken}` picks the spoken or typed wording, `{if director}` the Director Mode wording.
 
 > **My view:** the default prompt reads only the names, the place and the last few lines, so it stays fast. Players who want it to know more can add `{bios}` or `{bios_and_summaries}`, and pay for that while they talk, not after.

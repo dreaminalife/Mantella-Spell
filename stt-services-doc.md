@@ -466,6 +466,39 @@ Why later: a general AI is slower than a dedicated speech service, so every line
 - **Names from recent lines** (from CHIM): add names spoken in the last 30 lines to the list. It catches names of people who are not there ("Ulfric"). Keep only words that match a known NPC or place: CHIM's way of spotting names also picks up ordinary capitalised words.
 - **Several voice keys for different purposes** (from SkyrimNet): one to talk, one to talk only to the target, one to think aloud, and one for the in-character rewrite above. Mantella's Conversation Wheel already chooses who hears the player, so only the rewrite adds something new.
 
+## Part 3: Proofread What You Said
+
+Even the best speech service mishears Skyrim names ("lydias" for Lydia, "white run" for Whiterun), and typed lines have typos. The NPCs then answer the wrong words. Proofread What You Said fixes that with a second, fast AI model that corrects clear mistakes before the NPCs get the line. It's a switch on the **Large Language Model** page, off by default.
+
+### What it fixes, and what it leaves alone
+
+- **Fixes:** names from Skyrim, words that sound alike but make no sense (spoken), filler like "um" and stutters (spoken), typos (typed), punctuation and capital letters.
+- **Leaves alone:** the player's words, word order, tone, slang, swearing, rudeness, grammar mistakes and language. It's a proofreader, not a rewriter: turning plain speech into an in-character line (from the later ideas above) is still a separate idea.
+- The fixed line becomes the player's line everywhere: what the NPCs answer, the conversation history, the log, and the Show What You Said subtitle.
+- It covers spoken and typed lines in every kind of conversation. In Director Mode the player's instructions are proofread and kept as instructions.
+
+### When the player's words are kept
+
+- the switch is off, or the line is "." (let the NPCs go on, or Answer again);
+- the line is exactly an action word like "listen", or it says goodbye or sends an NPC away;
+- the model fails, sends back nothing, or takes longer than **Give Up After** (10 seconds);
+- its answer is much longer than the line or shares too little with it, which means it answered instead of proofreading;
+- the Proofreading Prompt is broken.
+
+### Keeping the wait close to zero
+
+- **Spoken lines:** proofreading starts the moment the words are heard, while the game gathers its details for the line. Only the part that outlasts that round trip adds to the wait.
+- **Typed lines:** one call to a fast model is added. The default is `google/gemini-3.1-flash-lite` on OpenRouter.
+- The connection to the service stays open between lines, so each call skips the handshake.
+- The prompt is built while the player talks or types, and built again only if the people, place, weather, hour or lines changed.
+
+### What the player sets
+
+- **Large Language Model** page: **Proofread What You Said**, **Proofreading LLM Service**, **Proofreading Model**, **Lines It Reads** (6), **Give Up After** (10 seconds), and **Proofreading LLM Parameters** (`{"max_tokens": 5000, "temperature": 0}`).
+- **Prompts** page: **Proofreading Prompt**, in prompt profiles like every other prompt. Every conversation variable works in it, plus `{recent_lines}` (the last few lines). `{if spoken}` picks the spoken or typed wording, `{if director}` the Director Mode wording.
+
+> **My view:** the default prompt reads only the names, the place and the last few lines, so it stays fast. Players who want it to know more can add `{bios}` or `{bios_and_summaries}`, and pay for that while they talk, not after.
+
 ## For developers
 
 Keep the microphone thread and the start/stop detection as they are; only the "turn the recording into text" call changes. Today that call is a long method with an if/else per backend, plus model loading in `Transcriber.__init__`. Replace both with one small class per speech program and per format, chosen through a preset table.
@@ -523,6 +556,20 @@ Keep the microphone thread and the start/stop detection as they are; only the "t
 | Where the Transcriber is made | `Transcriber(config, stt_api_file, api_file)` | `src/game_manager.py` (two places) |
 
 **Tests.** There are no speech-to-text tests yet. Add `tests/test_stt_services.py`: one test per service that checks the request (address, headers, form fields) and parses a recorded sample answer, using a fake HTTP layer, plus one test per old-settings case for the move. The move tests build their config in `tmp_path` like the `default_config` fixture, never through `actual_config`, which loads the real config.ini from My Games. Run only that file.
+
+### Proofread What You Said
+
+| What | Name | Where |
+|---|---|---|
+| The interface and its two versions | `LineProofreader`, `LlmLineProofreader`, `NoLineProofreader` | `src/proofread.py` (Mantella) |
+| The client, with a kept connection | `create_proofread_client`, `ClientBase(keep_connection=True)`, `warm_up` | `src/game_manager.py`, `src/llm/client_base.py` |
+| Spoken lines: started when heard, taken by the game's echo | `start()` in the transcribe-back branch, `proofread()` after the "." check | `Conversation.process_player_input` |
+| Prompt built ahead | `prepare()` on `KEY_REPLYTYPE_PLAYERTALK`, fingerprint, `cheap_prompt_values()` | `src/proofread.py`, `src/conversation/context.py` |
+| Settings | `proofread`, `proofread_lines`, `proofread_timeout`, memory task `proofread` | `llm_definitions.py`, `mantella_config_value_definitions_new.py` |
+| Prompt type and conditions | `proofread_prompt`, `PROMPT_CONDITIONS` (`spoken`, `director`), `ALLOWED_PROMPT_VARIABLES_PROOFREAD` | `prompt_definitions.py` |
+| Player2 feature name | `player2.PROOFREAD = "proofreading"` | `src/llm/player2.py` |
+
+**Tests.** `tests/test_proofread.py`, the proofreading flow tests in `tests/test_conversation_events_flow.py`, the `keep_connection` tests in `tests/llm/test_client_base.py`, and the `proofread_*` prompt snapshots.
 
 ## Sources
 

@@ -21,6 +21,7 @@ function LeftColumn(MantellaMCM mcm, MantellaRepository Repository) global
         mcm.oid_playerCharacterVoicePlayerInput = mcm.AddToggleOption("Voice Player Input", Repository.playerCharacterVoicePlayerInput)
         mcm.oid_playerCharacterVoiceModel = mcm.AddTextOption("Player Voice Model", Repository.playerCharacterVoiceModel)
     EndIf
+    mcm.oid_showWhatYouSaid = mcm.AddToggleOption("Show What You Said", Repository.showWhatYouSaid)
     mcm.oid_worldID = mcm.AddSliderOption("World ID", Repository.worldID)
     mcm.AddHeaderOption ("Event Tracking")
     mcm.oid_playerTrackingUsePCName=mcm.AddToggleOption("Use Player Name", repository.playerTrackingUsePCName)
@@ -63,6 +64,9 @@ function OptionUpdate(MantellaMCM mcm, int optionID, MantellaRepository Reposito
     ElseIf (optionID == mcm.oid_playerCharacterUsePlayerDescription2) ;Player Character options
         repository.playerCharacterUsePlayerDescription2 =!mcm.repository.playerCharacterUsePlayerDescription2
         mcm.SetToggleOptionValue(optionID, repository.playerCharacterUsePlayerDescription2)    
+    ElseIf (optionID == mcm.oid_showWhatYouSaid)
+        repository.showWhatYouSaid = !repository.showWhatYouSaid
+        mcm.SetToggleOptionValue(optionID, repository.showWhatYouSaid)
     ElseIf (optionID == mcm.oid_playerCharacterVoicePlayerInput) ;Player Character options
         repository.playerCharacterVoicePlayerInput =!mcm.repository.playerCharacterVoicePlayerInput
         mcm.SetToggleOptionValue(optionID, repository.playerCharacterVoicePlayerInput)

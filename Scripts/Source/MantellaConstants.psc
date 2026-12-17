@@ -187,6 +187,11 @@ string property KEY_REQUESTTYPE_TTS = "mantella_tts" auto
 string property KEY_INPUT_NAMESINCONVERSATION = "mantella_names_in_conversation" auto
 string property KEY_TRANSCRIBE = "mantella_transcribe" auto
 string property KEY_PLAYERINPUT_DETAILSFOLLOW = "mantella_player_input_details_follow" auto ; Microphone: the game details come after the player speaks
+string property KEY_PLAYER_LINE = "mantella_player_line" auto ; The player's line as the NPCs got it, for Show What You Said
+; How long Show What You Said keeps the player's line on screen: a base time plus time per character, at most the longest time
+int property PLAYER_LINE_SUBTITLE_BASE_MS = 2000 auto
+int property PLAYER_LINE_SUBTITLE_MS_PER_CHARACTER = 60 auto
+int property PLAYER_LINE_SUBTITLE_LONGEST_MS = 10000 auto
 string property KEY_INPUTTYPE_TEXT = "mantella_text_input" auto
 string property KEY_INPUTTYPE_MIC = "mantella_mic_input" auto
 string property KEY_INPUTTYPE_PTT = "mantella_push_to_talk" auto

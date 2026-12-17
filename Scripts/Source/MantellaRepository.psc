@@ -105,6 +105,7 @@ string property playerCharacterDescription2 auto
 bool property playerCharacterUsePlayerDescription2 auto
 bool property playerCharacterVoicePlayerInput auto
 string property playerCharacterVoiceModel auto
+bool property showWhatYouSaid auto ; Show What You Said: the player's line as a subtitle. Off by default, also in saves from before it
 bool property playerTrackingUsePCName auto
 
 

@@ -584,6 +584,19 @@ event OnHttpReplyReceived(int typedDictionaryHandle)
     EndIf
 endEvent
 
+; Show What You Said: the player's line, as the NPCs got it, as a subtitle over the player. The DLL call doesn't wait for the next frame.
+; A voiced player line (Voice Player Input) replaces it when it starts, as the DLL keeps one subtitle per speaker
+function ShowWhatYouSaid(string line)
+    if line == "" || line == "." || !repository.showWhatYouSaid
+        return
+    endIf
+    int ms = mConsts.PLAYER_LINE_SUBTITLE_BASE_MS + StringUtil.GetLength(line) * mConsts.PLAYER_LINE_SUBTITLE_MS_PER_CHARACTER
+    if ms > mConsts.PLAYER_LINE_SUBTITLE_LONGEST_MS
+        ms = mConsts.PLAYER_LINE_SUBTITLE_LONGEST_MS
+    endIf
+    MantellaSubtitles.AddTopicAndSubtitleForSpeaker(PlayerRef, line, ms)
+endFunction
+
 function ContinueConversation(string nextAction, int handle)
     ; Debug.Notification(nextAction)
     ; An event's box is still open (OnConversationEventResult asked to go on as it opened): a line, the player's turn or the end waits until
@@ -597,6 +610,9 @@ function ContinueConversation(string nextAction, int handle)
     endIf
     if SKSE_HTTP.hasKey(handle, mConsts.KEY_GAMEMASTERMODE) ; In the start, continue and event replies. It can change mid-conversation
         _isGameMasterMode = SKSE_HTTP.getBool(handle, mConsts.KEY_GAMEMASTERMODE, false)
+    endIf
+    if SKSE_HTTP.hasKey(handle, mConsts.KEY_PLAYER_LINE) ; Only on the reply that took the player's line
+        ShowWhatYouSaid(SKSE_HTTP.getString(handle, mConsts.KEY_PLAYER_LINE, ""))
     endIf
     ; Only a reply in which an NPC speaks, or the end, takes the early turn back. Every other reply reaches this script too, such as the voice
     ; clips' (voice_clip_delivered_result): one that arrived before player_talk took the turn back and dropped what the player had typed

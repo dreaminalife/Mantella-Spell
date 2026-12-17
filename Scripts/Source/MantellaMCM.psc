@@ -76,6 +76,7 @@ int property oid_playerCharacterDescription2 auto
 int property oid_playerCharacterUsePlayerDescription2 auto
 int property oid_playerCharacterVoicePlayerInput auto
 int property oid_playerCharacterVoiceModel auto
+int property oid_showWhatYouSaid auto
 
 int property oid_worldID auto
 
@@ -472,6 +473,8 @@ Event OnOptionHighlight (Int optionID)
 		SetInfoText("If checked the alternative player description will be used, otherwise the default one is selected.")
     elseIf optionID == oid_playerCharacterVoicePlayerInput
 		SetInfoText("If checked the input of the player will be spoken aloud.")
+    elseIf optionID == oid_showWhatYouSaid
+		SetInfoText("Shows what you said, spoken or typed, as a subtitle over your character. With Proofread What You Said on in Mantella.exe, it shows the proofread words.")
 	elseIf optionID == oid_playerCharacterDescription1	
 		SetInfoText("The TTS voice model to use when the player speaks.")
     elseIf optionID == oid_playerTrackingUsePCName	

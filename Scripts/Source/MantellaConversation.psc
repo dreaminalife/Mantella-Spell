@@ -585,7 +585,7 @@ event OnHttpReplyReceived(int typedDictionaryHandle)
 endEvent
 
 ; Show What You Said: the player's line, as the NPCs got it, as a subtitle over the player. The DLL call doesn't wait for the next frame.
-; A voiced player line (Voice Player Input) replaces it when it starts, as the DLL keeps one subtitle per speaker
+; Mantella.exe doesn't send it with the player's voiced line (Voice Player Input), whose own subtitle shows the same words
 function ShowWhatYouSaid(string line)
     if line == "" || line == "." || !repository.showWhatYouSaid
         return

@@ -1,0 +1,362 @@
+# World Events: Things That Happen in Skyrim in a Single Day
+
+December 28, 2026 · @Yuji
+
+**Where it stands:** World Events is built, and tested with a made-up game and a made-up language model. It has not been tried in the game yet. World Events is a feature of its own, next to World Stories ([world-stories-doc.md](world-stories-doc.md)). It works in the same way, so this document only explains in detail what is different.
+
+## What it does
+
+In World Stories, somebody in Skyrim follows a goal for several days, step by step. A world event is the same thing, but it begins and ends on one day. Somebody wants something, tries to get it, and at the end of the day it is clear whether they did. Nothing follows by itself.
+
+The player finds out about it by talking to the people who were part of it. As in World Stories, it is only text: nobody walks anywhere because of an event, and nothing in the game world changes.
+
+## Words used in this document
+
+- **Event:** one person's attempt to get something they want, which begins and ends on the same day.
+- **Main person:** the person whose goal the event is about.
+- **Drive:** what makes the main person act, such as Pride or Money.
+- **Writer:** the language model that invents three versions of every event.
+- **Judge:** the language model that picks the best version, fixes what does not make sense in it, and writes what everybody remembers.
+- **Hold:** one of the nine regions of Skyrim, such as Whiterun Hold.
+
+## An example
+
+This example was written by hand, to show what belongs to an event.
+
+**The Better Offer.** Main person: Ysolda. Drive: Money. The others: Ri'saad and Belethor.
+
+> Ysolda goes to the Khajiit caravan outside Whiterun to buy a bundle of furs from Ri'saad. To get a lower price, she claims that Belethor has offered her the same furs for less. While they are still talking, Belethor comes by to look at the goods himself. Ri'saad asks him about the offer, and Belethor laughs, because he has never made one. Ri'saad sells the whole bundle to Belethor, and Ysolda goes home with nothing.
+
+This is what they remember:
+
+- **Ysolda** lied to Ri'saad about an offer from Belethor, and was caught. She is embarrassed, and would rather not talk about it.
+- **Ri'saad** knows that Ysolda lied to him about a price. He will not simply believe her the next time.
+- **Belethor** bought the furs, and knows that Ysolda used his name for a lie. He finds it funny, and thinks that she owes him something.
+
+Nobody else in Whiterun knows about it.
+
+## Stories and events compared
+
+| | World Stories | World Events |
+| --- | --- | --- |
+| How long it takes | Several days, in up to six steps | One day |
+| How it begins | Somebody wants something | The same |
+| How it ends | With the last step | On the same day |
+| Requests to the language models | Two for each step | Two for the whole event |
+| Who remembers it | Those who took part or learned of it | The same |
+| What the player can change | How the story goes on | Nothing, because it is already over. But people remember what the player says about it. |
+
+## Two separate features
+
+World Events and World Stories have nothing to do with each other. Each has its own switch, settings, language models, prompts, drives, list, file and log. One works in the same way whether the other is on or off, and neither takes places or people away from the other.
+
+They only meet in what people remember. Both add to the memories of the people who took part, and both read all memories before they write something new. If Jon has lost his purse in an event, the next step of a story about Jon can take that into account, as if he had told somebody about it in a conversation.
+
+## How to keep events from being pointless
+
+If we ask a language model for "an event that happens in Whiterun", we get something small that leads nowhere, such as Nazeem buying cabbage. So we ask for a very short story instead, with everything that gives a story its purpose:
+
+- The main person wants something specific, for a reason from their own life.
+- Something real makes it hard to get.
+- The others want something of their own.
+- At the end of the day, the matter is settled, and something stays behind that somebody will still care about.
+
+## How an event is made
+
+Once for each new day in the game, Mantella checks whether there is room for an event:
+
+1. It draws the main person from the hold where the player is, and up to seven others who share a tag with them. It also draws three drives.
+2. The writer receives the bios and memories of these people, and invents three versions of the event, one for each drive.
+3. The judge picks the best one, fixes it, and writes what each person remembers.
+4. The memories are added to the people in the event. From then on, they can talk about it.
+
+If the language model does not answer, no event is made, and nothing is saved. After two failures in a row, Mantella stops for this day. It tries again on the next day in the game, or when a save from the same day is loaded. This does not affect the stories, and a problem with the stories does not affect the events.
+
+An answer is only used if the event has an ending, at least one person besides the main person takes part, and everybody in it gets a memory.
+
+## How many events there are
+
+World Stories has a number of places, and a story keeps its place until it is over. An event is over on the same day, so it needs another rule: **it keeps its place until the time between two events has passed.** This time is drawn at random, as it is between two steps of a story.
+
+With the values at the start, there are three places, and one or two days between events:
+
+| Day | What happens |
+| --- | --- |
+| Day 10 | All three places are free, so three events happen. Mantella draws one day for the first place, and two days for the other two. |
+| Day 11 | The first place is free again, so one event happens. Mantella draws two days for it. |
+| Day 12 | The other two places are free again, so two events happen. |
+
+This makes about two events for each day in the game. If the player skips ten days at once, there are at most as many new events as there are places, and not ten times as many.
+
+## Who can be in an event
+
+Nobody who is dead, a child or a teenager, traveling with the player, in a conversation at that moment, without a bio, or on the list of people to leave out of events. The player is never part of an event. In addition:
+
+- **Nobody twice on the same day.** Somebody who has been in an event today cannot be in another event before the next day.
+- **Main persons change.** Whoever was the main person of an event in the last thirty days is only drawn again if nobody else is left.
+- **Stories do not count.** Somebody from a running story can be in an event, and the other way round. The writer sees in their memories what they are going through.
+
+## After an event
+
+An event never continues by itself. But everybody in it remembers it, and the writer reads these memories when the same people are drawn for another event. Ysolda's lie can come up again in this way.
+
+What the player says about it also counts, like every conversation. If the player tells Ysolda that Ri'saad has forgiven her, she remembers that, and the writer sees it the next time.
+
+**When an older save is loaded,** events are treated like the steps of a story. If the player goes back from Day 12 to Day 9, the events of Day 10 to Day 12 disappear from everybody's memories, and come back on their days without a new request. Events that are waiting for their day keep their places, so no others are made in the meantime. If somebody from an event is in a conversation when its day comes, it waits until the conversation is over.
+
+**An event does not come back, and is deleted instead,** if somebody in it
+
+- has had a new conversation with the player since the older save was loaded,
+- has died, is no longer in the game, or no longer has a bio,
+- is traveling with the player now, or was put on the list of people to leave out, or
+- knows about a quest that has gone differently this time.
+
+Later events that are still waiting and share a person with the deleted one are deleted too, because they may build on it.
+
+## The settings
+
+World Events has its own copy of the settings of World Stories, with the same values at the start. A change to one never changes the other. Two settings are left out, because an event has no further steps: Most Steps per Story and New People Suggested for Each Step.
+
+| Setting | At the start | What it does |
+| --- | --- | --- |
+| Enable World Events | Off | Events happen by themselves. |
+| Events at the Same Time | 3 | How many places there are for events, as described above. |
+| Additional Events in a New Hold | 2 | How many more events can happen when you move to a hold where none has happened lately, although all places are taken. |
+| Most New Events per Day | No limit | How many events can happen by themselves on one day in the game. |
+| Shortest and Longest Time Between Events | 1 and 2 days | How long an event keeps its place. |
+| People Suggested for an Event | 7 | How many people the writer can pick from, besides the main person. |
+| Pause Between Event Checks (Real Minutes) | 0, no pause | How much time has to pass on your own clock before new events are written. |
+| People I Want Events About | Empty | The main person is drawn from this list, if somebody on it lives in the hold where you are. |
+| People to Leave Out of Events | Empty | These people are never part of an event. |
+
+**The drives** have their own table for events. It starts with the same twenty-eight drives, and turning one off for events does not turn it off for stories. There is no table for how an event can turn out, because the writer decides how it ends.
+
+**The language models** are on the Large Language Model tab: **World Events Writer** and **World Events Judge**. Both start with OpenRouter's free model, `openrouter/free`, like those of World Stories. The trials used other models, so we do not know yet how good its events are. Their answers can be up to 35,000 tokens long, because the writer needs room for three whole events and its thinking. In the trials, it used up to 10,700. A model profile with a lower limit cuts the answer off: with 5,000 tokens, the writer had to be asked again.
+
+**One table is used by both:** Your Tags for Each Hold, under Where People Live in the World Stories section. It only says where people live, and this is the same for events and stories.
+
+## What the player sees
+
+**On the World tab,** World Events has its own section, with its settings, its drives and the list of its events. Each event shows its title, day, main person, the others, drive, hold, and whether the goal was reached. The buttons are:
+
+- **Start an Event** makes one right away, in the hold where the player is.
+- **Write This Event Again** replaces it with a new one, with the same main person, suggested people and drives. The old memories disappear, and the judge writes new ones. The new event happens today. If the old one was still waiting for its day, the new one keeps that day. If the request fails, the old event stays.
+- **Delete This Event** removes it from the list and from everybody's memories.
+
+Every text of an event can be changed by hand, and so can what each person remembers. People can also be added to an event, or removed from it.
+
+**In the Bio Editor,** there is a button **Start an Event About This NPC**. **In the Tag Editor,** there is a button **Start an Event with This Tag**. All buttons also work while World Events is off.
+
+**In the memories of a person,** the entry has the line `[Event 12]` above it. The events are counted separately from the stories. This line is never sent to a language model.
+
+## The prompts
+
+World Events has two prompts of its own on the Prompts tab: **World Events: New Event Prompt** for the writer, and **World Events: Judge Prompt**. Both start from your prompts for World Stories. Changing one of them never changes a prompt of World Stories.
+
+As in the other prompts, the version that comes with Mantella has no text about the modern world. Players who want one have to add it to these prompts themselves.
+
+The prompt for the writer is the one for new stories, with these changes:
+
+- It says "event" instead of "story" where that is needed, and that the event begins and ends today.
+- The part "The First Step" is replaced by "The Event". Its lines about the ending come from the prompt for the next step.
+- The lines about further steps and deadlines are gone, and so are the words about wanting to see what happens next.
+- The goal must be something that can be reached or missed within this one day.
+- A new rule says that everybody who is seriously affected takes part. An event has no next step in which somebody else could still react.
+
+### The prompt that creates an event
+
+```text
+## Core Task
+You are creating three different events that take place in Skyrim. {player_name} should not be involved.
+The main person of each event is {main_person}. Write one event for each of the three drives below. The drive is what makes the main person act. It is only a starting point: the rest of the event comes from who these people are.
+Each event is a complete, short story that begins and ends today.
+The events are alternatives to each other: only one of them will be used, and none of them knows about the others.
+
+## Possible Drives
+{drives}
+
+## Who Takes Part
+- Take as many people as the event needs, but at least one besides the main person. Nobody is there only to be mentioned.
+- Under "Other People" are up to {most_people} people who have something in common with the main person, such as where they live or a group they belong to. Use those who fit, and leave the others out.
+- You may also use people who are not on that list, if they fit better. They must be people who really exist in Skyrim or are mentioned below. Never invent a person. Write their full names.
+- These people cannot take part: {unavailable_people}.
+
+## What Makes a Good Event
+- A good event has a person who wants something specific, for a reason that comes from their own life or their own motivation, and a real obstacle or conflict that makes it hard to get. You can be creative about the obstacle or conflict. Characters act from believable motives, not cartoonish villainy.
+- Use common sense and do not force the plot. Events must happen naturally. Every character needs a real reason to be in a location and must act in a way that fits their personality, desires, and background as defined in their bio—never make someone show up somewhere or do something just because the event needs it.
+- Make the event gripping and engaging. Create real tension, intrigue, or personal stakes—avoid flat, mundane, or predictable setups
+- Let characters be flawed, self-interested, stubborn, petty, or messy in ways that fit their bio and the drive of the event. Do not sanitize the event or force polite, wholesome conflicts. Match the tone to the situation
+
+## Rules
+- The event begins because something particular has just happened, and not because of a mood or a situation that has lasted for a while.
+- Everybody else in the event wants something of their own, which would matter to them even without the main person. Wanting to stop or to help the main person is not enough.
+- Everybody who is seriously affected by the event takes part in it. Nobody outside the event is left with a reason to react to it later.
+- Do not claim that people know each other if nothing says so. If they are strangers, say how they come to deal with each other.
+- The goal must be specific: something the main person can clearly achieve or fail to achieve within this one day, driven by their own desire and personality.
+- Do not repeat what already happened in the past. Write something new and different.
+- No permanent location change after the event ends.
+
+## The Event
+- Tell the whole event in full, like a summary of a conversation: a whole paragraph with the important details, the result, and more if it needs more. Be concrete about where it happens and what happens.
+- Settle the main person's goal. At the end, it must be clear whether they got what they wanted.
+- The ending must follow from what has happened. The main person may get what they wanted, fail, get it but pay a price, or see somebody else benefit instead. Do not choose the ending that is nicest for them.
+- Do not let everybody make peace, unless the event has earned it.
+- Something stays behind, good or bad, that somebody will still care about later.
+
+## The Main Person
+{main_person_bio}
+
+## Other People that might get involved
+{people}
+```
+
+### The answer format for this prompt
+
+Mantella adds this after the prompt, so a changed prompt cannot break it. The fields are those of a new story, with two differences: `what_happens` replaces the first step, and `story_status` says how the event ended.
+
+```text
+## Answer Format
+Answer with one JSON object and nothing else. The text in each field below only explains what belongs there. Fill in every field with your own answer instead. Do not use double quotation marks inside the texts. Write the texts in {language}. Leave the names of the fields, the people and the drives exactly as they are given. For story_status, write one of the two given answers in English.
+
+{"events": [
+ {"drive": "the drive of this event",
+  "just_happened": "the one particular thing that has just happened, and with which the event begins",
+  "goal": "something specific that the main person can clearly achieve or fail to achieve today",
+  "reason": "why the main person wants it, from their own life or their own motivation",
+  "loses_if_fails": "what is personally at stake for the main person",
+  "obstacle": "the real obstacle or conflict that makes the goal hard to get",
+  "why_no_easy_way_out": "the simplest solution that common sense suggests, and why it does not work here",
+  "others": [
+   {"name": "full name",
+    "wants": "something this person wants for themselves, which would matter to them even without the main person",
+    "part_in_story": "this person's real reason to be involved, how they come to deal with the main person, and what they already know about the matter"}],
+  "what_happens": "the whole event, which happens today: where it happens, what happens, and how it ends, told in full",
+  "story_status": "goal reached, or goal not reached",
+  "title": "a few words"},
+ the event for the second drive, with the same fields,
+ the event for the third drive, with the same fields]}
+```
+
+### The prompt that picks the best version
+
+This is the prompt of the judge for World Stories, with "event" instead of "story". The lines about earlier steps, and about stories that go on or end, are gone or only speak of an event that is over. The new rule about everybody who is affected is here as well.
+
+```text
+## Core Task
+You are the editor of an event that takes place in Skyrim. Below are different versions of {task}. Only one of them will be used.
+First, list the pros and cons of each version. Then compare all of them and pick the best one. Then fix what does not make sense in it. Then write what each person in it experiences from their pov afterwards.
+
+## How to Pick the Best One
+- Events happen naturally. Every character has a real reason to be in a location and acts in a way that fits their personality, desires, and background as defined in their bio. Nobody shows up somewhere or does something just because the event needs it. Use common sense. The actions need to make sense.
+- It is gripping and engaging. There is real tension, intrigue, or personal stakes. It is not flat, mundane, or predictable.
+- Characters are flawed, self-interested, stubborn, petty, or messy in ways that fit their bio. The event is not sanitized, and no polite, wholesome conflict is forced on it.
+- People act only on what they know and remember.
+- It does not repeat what has already happened. Something is different afterwards.
+- Everybody who is seriously affected by the event takes part in it. Nobody outside the event is left with a reason to react to it later.
+- No permanent location change after the event ends.
+- Judge what happens, not how long or how beautifully it is told. Prose doesn’t matter.
+
+## Fix the Version You Picked
+- After selecting the strongest candidate, perform a continuity and logic pass on it before finalizing it using common sense. Even the best version can have loopholes that look obvious to humans. Check it against the character bios and character memories for anything that contradicts established facts, goes unexplained, or feels contrived—specifically why and how characters got to that location, what they know and how they learned it, where any items or evidence they use came from (without inventing unestablished past events), and whether the timeline or their action makes sense. Patch the gaps with minimal, natural edits so the scene holds together without rewriting the core plot.
+- Smart and minimal changes, if any. Change only what needs fixing.
+- The event is over at the end of the day, so tie up loose ends.
+- Check the ending: make sure no one permanently changes their location.
+
+## What People Remember
+- For everybody who took part in the version you picked or learned something from it, write what they experienced from their pov, in the third person and with names. This is a whole paragraph, like a summary of a conversation. If they would keep it to themselves, say so.
+- Use plain language; you are documenting what happened; that’s all, no purple prose. Be concise.
+- Write only what this person saw, did, heard or felt. They do not know what happened where they were not.
+- Do not add events that are not in the fixed version, and do not mention the other versions.
+- Do not use day numbers. Say it the way people would.
+- Something stays behind that this person will still care about later. Say what it is, and toward whom they feel it.
+
+## The Versions
+{versions}
+
+## The People
+{people}
+```
+
+Its answer format is that of the judge for World Stories. Only the rule about changing how the story stands is worded for an event.
+
+## What it costs
+
+An event needs two requests. In the trials, it cost about 17 cents with Gemini Helium for both models. In the last test of World Stories, a step cost about 13 cents.
+
+| What is on | Requests for each day in the game | Cost with Gemini Helium |
+| --- | --- | --- |
+| World Stories | About 5 | About 30 cents |
+| World Events | About 4 | About 35 cents |
+| Both | About 9 | About 65 cents |
+
+At the game's normal speed, one day in the game takes 72 minutes of playing.
+
+Memories also grow faster, by one paragraph for each person in an event. When they become too long, Mantella shortens them, as it does today, and each time is one more request.
+
+## What the trials showed
+
+On December 27, 2026, we wrote four events with the prompts, once with DeepSeek V4.1 Flash as the writer and Gemini 4 Argon as the judge, and once with Gemini Helium as both. The main persons, the others and the drives were the same both times.
+
+| | DeepSeek and Argon | Helium |
+| --- | --- | --- |
+| Cost for each event | About 12.5 cents | About 17 cents |
+| Versions that could be used | 11 of 12 | 12 of 12 |
+
+- **Helium wrote the better events.** They take more from people's bios. Argon was the stricter judge: Helium once let somebody admit a secret plan to a stranger, although that does not fit their bio.
+- **The main person fails often enough.** 12 of the 23 usable versions reached their goal. So Mantella does not draw success or failure beforehand, as it does for the steps of a story.
+- **An event can be too big for a single day.** Both events about Jarl Balgruuf were. In one of them, people expect Maven Black-Briar to take revenge, but she took no part in it and knows nothing about it. That is why both prompts now say that everybody who is seriously affected takes part. This line has not been tried with a real language model yet.
+
+## What is built, and what is left
+
+1. **Try the prompt without the game:** done, see above.
+2. **Build it in Mantella:** done, with automatic tests and a section in the handbook for players.
+3. **Try it in the game:** still to do. Turn on World Events, load a save, wait a few minutes, read the event on the World tab, and talk to somebody in it. Then load a save from an earlier day, and check that the event is gone from their memories.
+
+Before players can pick a model for World Events in the Player2 app, Player2 has to add the feature `world-events` on its side.
+
+The add-on for the game did not have to change. It already sends the day and the hold, and answers questions about people.
+
+## For developers
+
+The structure of World Stories is in the developer section of [world-stories-doc.md](world-stories-doc.md#for-developers). All paths are in the Mantella repository.
+
+### Shared code
+
+Both features have separate data and share code. A common base class holds what they do in the same way, and each feature has a subclass with its own rules. The base classes are in `src/world_stories/`, in the same files as the story versions.
+
+| Base class | For stories | For events | What it does |
+| --- | --- | --- | --- |
+| `DailyWork` (`daily_work.py`) | `WorldStories` | `WorldEvents` | The daily check, the messages from the game, conversations, the background thread and the queue of buttons |
+| `WorldRecord`, `WorldStore` | `Record`, `StoryStore` | `EventRecord`, `EventStore` | What is saved for a playthrough, and undoing a failed change |
+| `MemoryKeeper` | `StoryKeeper` | `EventKeeper` | Keeping the memory files up to date, and older saves |
+| `WorldContext`, `WorldBios` | `StoryContext`, `StoryBios` | `EventContext`, `EventBios` | Access to the game, the settings and the models, and the bios for a request |
+| `VersionWriter`, `VersionJudge`, `VersionChecker` | `StoryWriter`, `StoryJudge`, `StoryChecker` | `EventWriter`, `EventJudge`, `EventChecker` | The two requests, and the checks of their answers |
+| `MarkedFile` | `MemoryFile` | `EventMemoryFile` | The entries in a memory file |
+
+`EventTeller` makes one event out of the two requests, and `EventEditor` handles changes by hand. An event is an `Event` (`src/world_events/event.py`) and not a `Story` with a flag, as it has no steps, no next step and no dice.
+
+### Rules in the code
+
+- **Files.** `world_events.json` is next to `world_stories.json`, with its own numbers, checked days, drive history and failures. The drives start from the shipped `story_drives.csv`. The player's changes go into `event_drives.csv`. If `world_events.json` is lost, the highest event number is read from the memory files.
+- **Places.** `Event.takes_a_place()`: while it waits for its day or for the end of a conversation, or while the current day is before `free_day`.
+- **Who is busy.** `EventContext._who_is_busy()` only looks at events of the same day. The better chance in the draw for people from finished stories does not exist for events.
+- **Messages from the game.** `game_manager.py` gives every daily message, answer, and conversation start, join and end to both features. A problem in one never stops the other. The questions of both go into one reply, without asking about anybody twice. Both get all the answers.
+- **Taking turns.** Both features share one lock for each game manager (`turn`). It is held from the start of a request until the memories are written, so the second feature sees what the first has written. The memory files themselves are protected by `memory_files_lock`. Each feature has a `CurrentConversation` of its own, because it can report the end of a conversation only once.
+- **The mark.** `story_mark.py` knows both `[Story 7, Step 2]` and `[Event 12]`. Neither is ever sent to a language model, counts as a meeting with the player in `get_new_events()`, or counts as a new conversation after an older save, also between the two features. Otherwise, an event would make Mantella delete the later steps of a story.
+- **Settings and pages.** The settings are in `world_definitions.py`, the prompts in `world_event_prompts.py`, the section on the World tab in `src/ui/world_events_page.py` and `world_events_rows.py`. The log topic is `WORLD_EVENTS`.
+
+### Tests
+
+`tests/world_events/` and `tests/ui/test_world_events_page.py` use a made-up game and made-up language models, so they cost nothing. `event_world.py` builds on `tests/world_stories/story_world.py`. The expectations in the World Stories tests did not have to change.
+
+| File | What it checks |
+| --- | --- |
+| `test_event_pipeline.py` | Places, a new hold, the daily limit, skipped days, the pause |
+| `test_event_people.py` | Who can be drawn, and nobody twice on one day |
+| `test_event_answers.py` | Answers that are wrong, incomplete or missing |
+| `test_event_older_saves.py` | Going back and forward, conversations, deaths and quests in between |
+| `test_event_buttons.py` | Every button, and changes by hand |
+| `test_event_memory_file.py` | The entries in the memory files, and their marks |
+| `test_event_messages.py` | The messages from the game, through the game manager |
+| `test_both_features.py` | Both features at once, and that neither reaches the other's settings, prompts and drives |
+| `test_event_random_play.py` | Many random days with older saves and conversations |

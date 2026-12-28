@@ -1353,7 +1353,7 @@ At the top, the tab shows which playthrough it is about, for example "Ado1". Thi
 | World Stories Writer | Invents the three versions of every new story and every step. |
 | World Stories Judge | Picks the best version, fixes it, and writes what people remember. |
 
-Each of them has its own service, model and parameters, like the other language models on this tab. The player can choose the same model for both, or two different ones, for example a creative one for the writer and a careful one for the judge. At the start, both are set to Gemini Helium on OpenRouter, because this is a model with which we have tested complete stories. The answers are long, so the parameters allow 32,000 tokens for an answer at the start.
+Each of them has its own service, model and parameters, like the other language models on this tab. The player can choose the same model for both, or two different ones, for example a creative one for the writer and a careful one for the judge. At the start, both are set to OpenRouter's free model, `openrouter/free`. The trials used other models, so we do not know yet how good its stories are. The answers are long, so the parameters allow 32,000 tokens for an answer at the start.
 
 **The three prompts** are edited on the Prompts tab. They can have several versions and use shared sections, like every other prompt.
 

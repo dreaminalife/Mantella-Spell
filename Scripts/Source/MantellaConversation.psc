@@ -563,6 +563,8 @@ event OnHttpReplyReceived(int typedDictionaryHandle)
         endIf
     ElseIf replyType == mConsts.KEY_REPLYTYPE_INTERRUPTRECEIVED || replyType == mConsts.KEY_REPLYTYPE_LISTENINGBEFORESTART
         None
+    ElseIf replyType == mConsts.KEY_REPLYTYPE_WORLDSTORIES
+        None ; Not about the conversation. MantellaListenerScript answers it
     ElseIf replyType == mConsts.KEY_REPLYTYPE_ANSWERAGAIN
         AnswerAgainFromEditor()
     ElseIf replyType == mConsts.KEY_REPLYTYPE_SHOWRECEIVED

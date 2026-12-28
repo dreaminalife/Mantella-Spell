@@ -130,6 +130,19 @@ string property KEY_VOICECLIP_REQUESTID = "mantella_voice_clip_request_id" auto
 string property KEY_VOICE_NOTICES = "mantella_voice_notices" auto ; On any reply: short notices about the voice service, shown once
 string property KEY_REQUESTTYPE_VOICECLIP_SAVELOADED = "mantella_voice_clip_save_loaded" auto ; Sent once when a save loads: its reply carries voice clip work waiting
 string property KEY_QUESTCHECKS_RESULTS = "mantella_quest_check_results" auto
+; World Stories: the message sent once a day in the game and when a save is loaded, MantellaSoftware's questions in the reply, and the answers
+string property KEY_REQUESTTYPE_WORLDSTORIES_DAY = "mantella_world_stories_day" auto
+string property KEY_REQUESTTYPE_WORLDSTORIES_ANSWERS = "mantella_world_stories_answers" auto
+string property KEY_REPLYTYPE_WORLDSTORIES = "mantella_world_stories_questions" auto
+string property KEY_WORLDSTORIES_DAY = "mantella_world_stories_current_day" auto
+string property KEY_WORLDSTORIES_HOLD = "mantella_world_stories_hold" auto
+string property KEY_WORLDSTORIES_PLAYERNAME = "mantella_world_stories_player_name" auto
+string property KEY_WORLDSTORIES_NOCONVERSATION = "mantella_world_stories_no_conversation" auto
+string property KEY_WORLDSTORIES_ASKQUESTS = "mantella_world_stories_ask_quests" auto
+string property KEY_WORLDSTORIES_NAMES = "mantella_world_stories_names" auto
+string property KEY_WORLDSTORIES_BASEIDS = "mantella_world_stories_base_ids" auto
+string property KEY_WORLDSTORIES_REFIDS = "mantella_world_stories_ref_ids" auto
+string property KEY_WORLDSTORIES_ANSWERS = "mantella_world_stories_answer_texts" auto
 
 string property KEY_STARTCONVERSATION_WORLDID = "mantella_worldid" auto
 string property KEY_STARTCONVERSATION_USENARRATOR = "mantella_use_narrator" auto

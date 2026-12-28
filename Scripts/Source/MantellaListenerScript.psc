@@ -65,7 +65,8 @@ EndFunction
 
 Event OnPlayerLoadGame()
     conversation.RegisterForConversationEvents() ; Its own quest script never gets OnPlayerLoadGame
-    If(conversation.IsRunning())
+    bool isWithoutConversation = !conversation.IsRunning()
+    If(!isWithoutConversation)
         conversation.EndAfterSaveLoad()
     endif
     ; If (MantellaMCMQuest.IsRunning() || MantellaMCMQuest.IsNotProperlyInitialised())
@@ -112,6 +113,8 @@ Event OnPlayerLoadGame()
     _lastEventCheckTime = _lastInitiativeCheckTime
     _lastRadiantAttemptTime = _lastInitiativeCheckTime
     RegisterForSingleUpdate(tickSeconds)
+    RememberHold(PlayerRef.GetCurrentLocation())
+    SendWorldStoriesDay(isWithoutConversation)
 EndEvent
 
 ; Once per load, while the old Mantella Vanilla Dialogue plugin is still installed: Mantella now does its job
@@ -182,6 +185,107 @@ Event OnVoiceClipsDone(string eventName, string requestId, float clipCount, Form
     SKSE_HTTP.setString(handle, consts.KEY_VOICECLIP_REQUESTID, requestId)
     SKSE_HTTP.sendLocalhostHttpRequest(handle, repository.HttpPort, consts.HTTP_ROUTE_MAIN)
 EndEvent
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;         World Stories       ;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+; MantellaSoftware writes the stories. The game only tells it once a day in the game, and when a save is loaded, which day it is and in
+; which hold the player is, and answers its questions about people
+
+Location[] _holds ; The nine holds and Solstheim (None without Dragonborn)
+Location _lastHold ; Most of the open country belongs to no location, so the hold of the last place that has one counts
+
+; The game calls this once a day, shortly after midnight, or right after waiting, sleeping or fast traveling past midnight
+Event OnUpdateGameTime()
+    SendWorldStoriesDay()
+EndEvent
+
+; Also sent while a conversation is running, as the stories go on meanwhile. MantellaSoftware never answers it with an error. It only fails
+; if MantellaSoftware can't be reached, and then the conversation can't go on either (MantellaConversation.OnHttpErrorReceived ends it)
+; isWithoutConversation: a save was loaded in which no conversation is running. MantellaSoftware may still know one from after that save, and
+; nothing else tells it that it is over. For a save with a conversation, EndAfterSaveLoad does
+Function SendWorldStoriesDay(bool isWithoutConversation = false)
+    float gameTime = Utility.GetCurrentGameTime()
+    int day = Math.Floor(gameTime)
+    RegisterForSingleUpdateGameTime((day + 1 - gameTime) * 24.0 + 0.05) ; Replaces the one before
+    MantellaConstants consts = conversation.mConsts
+    int handle = SKSE_HTTP.createDictionary()
+    SKSE_HTTP.setString(handle, consts.KEY_REQUESTTYPE, consts.KEY_REQUESTTYPE_WORLDSTORIES_DAY)
+    string playerName = PlayerRef.GetDisplayName()
+    SKSE_HTTP.setString(handle, consts.KEY_STARTCONVERSATION_WORLDID, playerName + repository.worldID)
+    SKSE_HTTP.setString(handle, consts.KEY_WORLDSTORIES_PLAYERNAME, playerName)
+    SKSE_HTTP.setInt(handle, consts.KEY_WORLDSTORIES_DAY, day)
+    int holdId = 0
+    if _lastHold
+        holdId = _lastHold.GetFormID()
+    endIf
+    SKSE_HTTP.setInt(handle, consts.KEY_WORLDSTORIES_HOLD, holdId)
+    SKSE_HTTP.setBool(handle, consts.KEY_WORLDSTORIES_NOCONVERSATION, isWithoutConversation)
+    SKSE_HTTP.sendLocalhostHttpRequest(handle, repository.HttpPort, consts.HTTP_ROUTE_MAIN)
+EndFunction
+
+; The reply to the daily message, or to the answers before: MantellaSoftware asks about people, for the quest checks, or for nothing
+Function AnswerWorldStories(int questions, MantellaConstants consts)
+    bool wantsQuests = SKSE_HTTP.getBool(questions, consts.KEY_WORLDSTORIES_ASKQUESTS, false)
+    bool wantsPeople = SKSE_HTTP.hasKey(questions, consts.KEY_WORLDSTORIES_NAMES)
+    if !wantsQuests && !wantsPeople
+        return
+    endIf
+    int handle = SKSE_HTTP.createDictionary()
+    SKSE_HTTP.setString(handle, consts.KEY_REQUESTTYPE, consts.KEY_REQUESTTYPE_WORLDSTORIES_ANSWERS)
+    SKSE_HTTP.setString(handle, consts.KEY_STARTCONVERSATION_WORLDID, PlayerRef.GetDisplayName() + repository.worldID)
+    SKSE_HTTP.setInt(handle, consts.KEY_WORLDSTORIES_DAY, Math.Floor(Utility.GetCurrentGameTime()))
+    if repository.IsQuestChecksInstalled() ; Without the plugin, the message goes out without answers, so MantellaSoftware doesn't wait for them
+        if wantsPeople
+            string[] names = SKSE_HTTP.getStringArray(questions, consts.KEY_WORLDSTORIES_NAMES)
+            string[] baseIds = SKSE_HTTP.getStringArray(questions, consts.KEY_WORLDSTORIES_BASEIDS)
+            string[] refIds = SKSE_HTTP.getStringArray(questions, consts.KEY_WORLDSTORIES_REFIDS)
+            string[] answers = MantellaQuestChecks.AskAboutPeople(names, baseIds, refIds, repository.giafac_Following)
+            if answers && answers.Length == names.Length ; An older MantellaQuestChecks.dll gives none
+                SKSE_HTTP.setStringArray(handle, consts.KEY_WORLDSTORIES_NAMES, names)
+                SKSE_HTTP.setStringArray(handle, consts.KEY_WORLDSTORIES_BASEIDS, baseIds)
+                SKSE_HTTP.setStringArray(handle, consts.KEY_WORLDSTORIES_REFIDS, refIds)
+                SKSE_HTTP.setStringArray(handle, consts.KEY_WORLDSTORIES_ANSWERS, answers)
+            endIf
+        endIf
+        if wantsQuests
+            SKSE_HTTP.setString(handle, consts.KEY_QUESTCHECKS_VERSION, MantellaQuestChecks.GetListVersion())
+            SKSE_HTTP.setFloatArray(handle, consts.KEY_QUESTCHECKS_RESULTS, MantellaQuestChecks.Evaluate())
+        endIf
+    endIf
+    SKSE_HTTP.sendLocalhostHttpRequest(handle, repository.HttpPort, consts.HTTP_ROUTE_MAIN)
+EndFunction
+
+; Remembers the hold a place belongs to. Keeps the one before for a place that belongs to none, and in open country (None)
+Function RememberHold(Location place)
+    if !place || (_lastHold && (place == _lastHold || _lastHold.IsChild(place)))
+        return ; Mostly the same hold as before, so this is one call to the game
+    endIf
+    if !_holds || _holds.Length != 10
+        Location[] holds = new Location[10]
+        holds[0] = Game.GetFormFromFile(0x016772, "Skyrim.esm") as Location ; Whiterun
+        holds[1] = Game.GetFormFromFile(0x016770, "Skyrim.esm") as Location ; Haafingar
+        holds[2] = Game.GetFormFromFile(0x01676F, "Skyrim.esm") as Location ; Falkreath
+        holds[3] = Game.GetFormFromFile(0x01676E, "Skyrim.esm") as Location ; Hjaalmarch
+        holds[4] = Game.GetFormFromFile(0x01676D, "Skyrim.esm") as Location ; The Pale
+        holds[5] = Game.GetFormFromFile(0x01676C, "Skyrim.esm") as Location ; The Rift
+        holds[6] = Game.GetFormFromFile(0x01676B, "Skyrim.esm") as Location ; Winterhold
+        holds[7] = Game.GetFormFromFile(0x01676A, "Skyrim.esm") as Location ; Eastmarch
+        holds[8] = Game.GetFormFromFile(0x016769, "Skyrim.esm") as Location ; The Reach
+        holds[9] = Game.GetFormFromFile(0x016E2A, "Dragonborn.esm") as Location ; Solstheim
+        _holds = holds
+    endIf
+    int i = 0
+    while i < _holds.Length
+        Location hold = _holds[i]
+        if hold && (place == hold || hold.IsChild(place)) ; Not place.GetParent(): SKSE lists it, but the game doesn't have it
+            _lastHold = hold
+            return
+        endIf
+        i += 1
+    endWhile
+EndFunction
 
 ; NPC Initiative, NPC Events and radiant conversations share the one conversation slot. Each has its own frequency, checked on a short tick.
 ; Only one of them starts per tick, and nothing starts while a check waits for the server
@@ -391,6 +495,7 @@ Event OnLocationChange(Location akOldLoc, Location akNewLoc)
         endIf
         AddIngameEventToConversation("The location is now " + _location)
     endIf
+    RememberHold(akNewLoc)
     if repository.npcInitiativeEnabled && repository.npcInitiativeOnLocationChange && !conversation.IsRunning()
         Utility.Wait(repository.npcInitiativeSettleDelay) ; Lets the NPCs of the new location load
         TryNpcInitiative()
@@ -1404,6 +1509,9 @@ event OnHttpReplyReceived(int typedDictionaryHandle)
         return
     elseIf replyType == consts.KEY_REPLYTYPE_QUESTCHECKLIST
         repository.SetQuestCheckList(SKSE_HTTP.getNestedDictionary(typedDictionaryHandle, consts.KEY_QUESTCHECKS_LIST), consts)
+        return
+    elseIf replyType == consts.KEY_REPLYTYPE_WORLDSTORIES
+        AnswerWorldStories(typedDictionaryHandle, consts)
         return
     elseIf replyType != consts.KEY_REPLYTYPE_NPCINITIATIVE
         return

@@ -1,7 +1,8 @@
 Scriptname MantellaMeetings extends Quest
-{People who meet the player in a building at a time they agreed on with the action MeetAt. The only script that knows how a meeting works.
-They are only brought when the player comes in during that time. Then they stand near the door until the player leaves, and are put back to
-where they were. Nothing is looked at on a timer: only after a loading screen, and when a meeting begins or is over}
+{People who meet the player in a building: at a time they agreed on with the action MeetAt, or for as long as a story of World Stories waits for
+the player. The only script that knows how a meeting works. They are only brought when the player comes in during that time. Then they stand
+near the door until the player leaves, and are put back to where they were. Nothing is looked at on a timer: only after a loading screen, and
+when a meeting begins or is over}
 
 MantellaConversation Property conversation Auto
 MantellaConstants Property mConsts Auto
@@ -46,8 +47,9 @@ int[] _agreements
 string[] _places ; Their IDs, such as "Skyrim.esm:01605E"
 string[] _placeNames
 string[] _reasons
+string[] _storyLines ; Only of somebody who waits because of a story: the text for the journal, from MantellaSoftware. "" for a meeting from MeetAt
 float[] _begins ; In days, like Utility.GetCurrentGameTime
-float[] _ends
+float[] _ends ; Not used for a story, which MantellaSoftware ends
 bool[] _areHeldUp ; The player was there, but they couldn't come, such as during a fight
 bool[] _areStanding ; They wait at the place. Goes on after they have talked, until the player leaves
 bool[] _wereBrought ; From somewhere else, so they have to be put back
@@ -62,6 +64,11 @@ int _placeNumber = 0 ; Of that question. The answer to another one, such as from
 bool _isPlaceAnswered = false
 string _answeredPlace = "" ; Its ID, "" if there is no such place
 string _answeredPlaceName = ""
+string[] _waitNames ; Who waits because of a story, as MantellaSoftware sent it last. Five lists with the same order
+string[] _waitBaseIds
+string[] _waitRefIds
+string[] _waitPlaces ; "" for somebody who isn't brought anywhere
+string[] _waitLines
 
 ; None with an older Mantella.esp
 MantellaMeetings Function Get() global
@@ -88,6 +95,7 @@ Function OnGameLoaded()
     _walkIsOverAt = 0.0 ; The real time begins anew with the game
     Listen()
     if !IsSomebodyExpected()
+        conversation.repository.storyPlaceHere = ""
         return
     endIf
     int i = 0
@@ -165,6 +173,7 @@ Event OnMeetAt(Form speaker, Form conversationQuest, int argumentsHandle)
         endIf
         i += 1
     endWhile
+    TellAboutChange()
     Look() ; They may be there already
 EndEvent
 
@@ -250,11 +259,12 @@ Event OnCancelTravel(Form speaker)
         return
     endIf
     int i = _people.Find(speaker as Actor)
-    if i >= 0 && _agreements[i] == AGREED()
+    if i >= 0 && _agreements[i] == AGREED() && !IsFromStory(i)
         string text = "The meeting at " + _placeNames[i] + " was called off."
         Close(i)
         Debug.Notification(text)
         EventInterface.AddMantellaEvent(text)
+        TellAboutChange()
     endIf
 EndEvent
 
@@ -262,29 +272,44 @@ EndEvent
 ; with them before. False if there is no room for one more
 bool Function Open(Actor person, string place, string placeName, float begins, float ends, string reason)
     MakeLists()
+    int i = TakeRoomFor(person)
+    if i < 0
+        return false
+    endIf
+    _places[i] = place
+    _placeNames[i] = placeName
+    _reasons[i] = reason
+    _storyLines[i] = ""
+    _begins[i] = begins
+    _ends[i] = ends
+    ShowLine(i, MantellaQuestChecks.FindPlaceDoor(place))
+    return true
+EndFunction
+
+; The number of this person from now on, the same as before if they have one. -1 if there is no room for one more
+int Function TakeRoomFor(Actor person)
     int i = _people.Find(person)
     if i < 0
         i = FindRoom()
         if i < 0
-            return false
+            return -1
         endIf
         _areStanding[i] = false
         _wereBrought[i] = false
     endIf
     _people[i] = person
     _agreements[i] = AGREED()
-    _places[i] = place
-    _placeNames[i] = placeName
-    _reasons[i] = reason
-    _begins[i] = begins
-    _ends[i] = ends
     _areHeldUp[i] = false
-    AliasOf(FIRST_DOOR(), i).ForceRefTo(MantellaQuestChecks.FindPlaceDoor(place))
+    return i
+EndFunction
+
+; The line in the journal, with an arrow to whatever goal is
+Function ShowLine(int i, ObjectReference goal)
+    AliasOf(FIRST_DOOR(), i).ForceRefTo(goal)
     WriteLine(i)
     SetObjectiveDisplayed(FIRST_LINE() + i, true, true)
     SetActive(true) ; Otherwise the arrow doesn't show
     PlanNextLook()
-    return true
 EndFunction
 
 ; Nothing is agreed on with this person any more. If they stand there already, they stay until the player leaves
@@ -308,6 +333,9 @@ Function CloseAll()
 EndFunction
 
 Function MakeLists()
+    if !_storyLines || _storyLines.Length != MOST_PEOPLE() ; Also in a save from before stories waited for the player
+        _storyLines = new string[12]
+    endIf
     if _people && _people.Length == MOST_PEOPLE()
         return
     endIf
@@ -359,6 +387,188 @@ bool Function IsSomebodyExpected()
     return false
 EndFunction
 
+bool Function IsFromStory(int i)
+    return _storyLines && _storyLines[i] != ""
+EndFunction
+
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;  Waiting because of a story ;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+; MantellaSoftware decides who waits, where and for how long, and tells the conversation about it. MantellaListenerScript asks it for news
+
+; Who waits now, from the news. Nobody if the news name nobody. WaitForStoryPeople then does it
+Function TakeStoryPeople(int news)
+    string[] names
+    string[] baseIds
+    string[] refIds
+    string[] places
+    string[] lines
+    if SKSE_HTTP.hasKey(news, mConsts.KEY_WORLDSTORIES_WAITNAMES)
+        names = SKSE_HTTP.getStringArray(news, mConsts.KEY_WORLDSTORIES_WAITNAMES)
+        baseIds = SKSE_HTTP.getStringArray(news, mConsts.KEY_WORLDSTORIES_WAITBASEIDS)
+        refIds = SKSE_HTTP.getStringArray(news, mConsts.KEY_WORLDSTORIES_WAITREFIDS)
+        places = SKSE_HTTP.getStringArray(news, mConsts.KEY_WORLDSTORIES_WAITPLACES)
+        lines = SKSE_HTTP.getStringArray(news, mConsts.KEY_WORLDSTORIES_WAITLINES)
+    endIf
+    _waitNames = names
+    _waitBaseIds = baseIds
+    _waitRefIds = refIds
+    _waitPlaces = places
+    _waitLines = lines
+EndFunction
+
+bool Function DoesStoryWait()
+    return _waitNames && _waitNames.Length > 0
+EndFunction
+
+; What the game says with each request for news: what it could do about the people who wait, and what was agreed on with MeetAt
+Function AddToNewsRequest(int request)
+    string[] answers = WaitForStoryPeople()
+    if answers && answers.Length > 0 && answers.Length == _waitNames.Length
+        SKSE_HTTP.setStringArray(request, mConsts.KEY_WORLDSTORIES_NAMES, _waitNames)
+        SKSE_HTTP.setStringArray(request, mConsts.KEY_WORLDSTORIES_BASEIDS, _waitBaseIds)
+        SKSE_HTTP.setStringArray(request, mConsts.KEY_WORLDSTORIES_REFIDS, _waitRefIds)
+        SKSE_HTTP.setStringArray(request, mConsts.KEY_WORLDSTORIES_ANSWERS, answers)
+    endIf
+    string[] agreed = DescribeAgreements()
+    if agreed && agreed.Length > 0
+        SKSE_HTTP.setStringArray(request, mConsts.KEY_WORLDSTORIES_MEETINGS, agreed)
+    endIf
+EndFunction
+
+; Lets everybody wait who should, and nobody else. Also tries again with those it couldn't find before. Returns for each of them, in the
+; order of the lists, what the game could do (see WaitForStory)
+string[] Function WaitForStoryPeople()
+    string[] answers
+    if !DoesStoryWait() && !_people ; Nobody has ever waited in this save
+        return answers
+    endIf
+    MakeLists()
+    string[] names = _waitNames ; Newer news can come in the meantime
+    string[] places = _waitPlaces
+    string[] lines = _waitLines
+    Actor[] people
+    if names && names.Length > 0
+        people = MantellaQuestChecks.FindPeople(names, _waitBaseIds, _waitRefIds)
+    endIf
+    int i = 0
+    while i < MOST_PEOPLE()
+        if _people[i] && _agreements[i] == AGREED() && IsFromStory(i) && (!people || people.Find(_people[i]) < 0)
+            Close(i)
+        endIf
+        i += 1
+    endWhile
+    if !people || people.Length != names.Length
+        return answers
+    endIf
+    answers = Utility.CreateStringArray(names.Length)
+    i = 0
+    while i < names.Length
+        answers[i] = WaitForStory(people[i], places[i], lines[i])
+        i += 1
+    endWhile
+    return answers
+EndFunction
+
+; Returns "brought" if the person will be there when the player comes in, "missing" if they can't be found or there is no room for one more, or
+; "at|" and the name of the place where they are now, if they aren't brought anywhere: the place isn't known, or has no door
+string Function WaitForStory(Actor person, string place, string line)
+    int i = -1
+    if person
+        i = _people.Find(person)
+    endIf
+    if !person || IsNotThere(MantellaActorChecks.UnavailableReasonInOneCall(person))
+        if i >= 0 && _agreements[i] == AGREED() && IsFromStory(i)
+            Close(i)
+        endIf
+        return "missing"
+    endIf
+    string answer = "brought"
+    ObjectReference goal = None
+    if place != ""
+        goal = MantellaQuestChecks.FindPlaceDoor(place)
+    endIf
+    if !goal
+        place = ""
+        goal = person
+        answer = "at|" + PlaceNameOf(person)
+    endIf
+    if i >= 0 && _agreements[i] == AGREED() && (!IsFromStory(i) || (_places[i] == place && _storyLines[i] == line))
+        return answer ; They wait already. Or they have agreed on something else with the player themselves, and that comes first until it is over
+    endIf
+    i = TakeRoomFor(person)
+    if i < 0
+        return "missing"
+    endIf
+    _places[i] = place
+    _placeNames[i] = ""
+    _reasons[i] = ""
+    _storyLines[i] = line
+    _begins[i] = 0.0
+    _ends[i] = 0.0
+    ShowLine(i, goal)
+    if place != ""
+        RegisterForSingleUpdate(0.1) ; The player may be there already
+    endIf
+    return answer
+EndFunction
+
+; The building somebody is in, or else their part of the country
+string Function PlaceNameOf(Actor person)
+    Cell room = person.GetParentCell()
+    if room && room.IsInterior() && room.GetName() != ""
+        return room.GetName()
+    endIf
+    Location area = person.GetCurrentLocation()
+    if !area
+        area = person.GetEditorLocation()
+    endIf
+    if !area
+        return ""
+    endIf
+    return area.GetName()
+EndFunction
+
+; Everything that was agreed on with MeetAt: "1|base ID|reference ID|name|place|reason", with 2 instead of 1 once the player has missed it
+string[] Function DescribeAgreements()
+    string[] texts
+    int count = 0
+    int i = 0
+    while _people && i < MOST_PEOPLE()
+        if _people[i] && _agreements[i] != NOTHING() && !IsFromStory(i)
+            count += 1
+        endIf
+        i += 1
+    endWhile
+    if count == 0
+        return texts
+    endIf
+    texts = Utility.CreateStringArray(count)
+    int next = 0
+    i = 0
+    while i < MOST_PEOPLE() && next < count
+        Actor person = _people[i]
+        if person && _agreements[i] != NOTHING() && !IsFromStory(i)
+            texts[next] = _agreements[i] + "|" + person.GetActorBase().GetFormID() + "|" + person.GetFormID() + "|" + person.GetDisplayName() + "|" + _placeNames[i] + "|" + _reasons[i]
+            next += 1
+        endIf
+        i += 1
+    endWhile
+    return texts
+EndFunction
+
+; Something was agreed on or is over, or somebody who should wait because of a story can't. MantellaListenerScript tells MantellaSoftware, if
+; it has asked for news
+Function TellAboutChange()
+    SendModEvent(CHANGED_EVENT())
+EndFunction
+
+string Function CHANGED_EVENT() global
+    return "Mantella_MeetingsChanged"
+EndFunction
+
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;         The meeting         ;
@@ -400,6 +610,7 @@ EndFunction
 
 Function LookOnce()
     bool triesAgain = false
+    string placeHere = ""
     int i = 0
     while _people && i < MOST_PEOPLE()
         if _people[i]
@@ -407,20 +618,26 @@ Function LookOnce()
                 LetGo(i)
                 ForgetIfDone(i)
             endIf
-            if _agreements[i] == AGREED() && !_areStanding[i]
+            if _agreements[i] == AGREED() && !_areStanding[i] && _places[i] != "" ; Else they aren't brought anywhere
                 float now = Utility.GetCurrentGameTime()
-                if now >= _ends[i]
+                if !IsFromStory(i) && now >= _ends[i]
                     Miss(i)
                 elseIf now >= _begins[i] && IsPlayerWith(AliasOf(FIRST_DOOR(), i).GetReference())
+                    placeHere = _places[i]
+                    conversation.repository.storyPlaceHere = placeHere ; Now, as bringing somebody can take a moment
                     triesAgain = !TryToBring(i) || triesAgain
                 endIf
             endIf
-            if _agreements[i] == AGREED() && _areStanding[i]
-                triesAgain = !MakeSureTheyArrive(i) || triesAgain
+            if _areStanding[i]
+                placeHere = _places[i]
+                if _agreements[i] == AGREED()
+                    triesAgain = !MakeSureTheyArrive(i) || triesAgain
+                endIf
             endIf
         endIf
         i += 1
     endWhile
+    conversation.repository.storyPlaceHere = placeHere
     if triesAgain
         RegisterForSingleUpdate(10.0)
     endIf
@@ -430,8 +647,9 @@ EndFunction
 bool Function TryToBring(int i)
     Actor person = _people[i]
     string reason = MantellaActorChecks.UnavailableReasonInOneCall(person)
-    if reason == "gone" || reason == "disabled" || reason == "dead"
+    if IsNotThere(reason)
         Close(i)
+        TellAboutChange()
         return true
     elseIf MantellaActorChecks.IsActiveFollower(person, conversation.repository) ; They come with the player anyway
         _areHeldUp[i] = true
@@ -442,7 +660,7 @@ bool Function TryToBring(int i)
     endIf
     _areHeldUp[i] = false
     Bring(i)
-    if IsTalkingToPlayer(person) ; Since before the meeting began
+    if !IsFromStory(i) && IsTalkingToPlayer(person) ; Since before the meeting began
         TellConversation(i)
     endIf
     return true
@@ -501,7 +719,7 @@ bool Function MakeSureTheyArrive(int i)
         return false
     endIf
     string reason = MantellaActorChecks.UnavailableReasonInOneCall(person)
-    if reason == "gone" || reason == "disabled" || reason == "dead" || MantellaActorChecks.IsActiveFollower(person, conversation.repository)
+    if IsNotThere(reason) || MantellaActorChecks.IsActiveFollower(person, conversation.repository)
         return true
     elseIf reason != "" && reason != "asleep"
         return false
@@ -531,12 +749,14 @@ EndFunction
 Function Miss(int i)
     if _areHeldUp[i] || !_people[i] || _people[i].IsDead()
         Close(i)
+        TellAboutChange()
         return
     endIf
     _agreements[i] = MISSED()
     SetObjectiveDisplayed(FIRST_LINE() + i, false)
     AliasOf(FIRST_DOOR(), i).Clear()
     Debug.Notification(_people[i].GetDisplayName() + " waited for you at " + _placeNames[i] + ".")
+    TellAboutChange()
 EndFunction
 
 
@@ -551,7 +771,7 @@ Event OnSomebodyJoined(Form person)
     endIf
     int i = 0
     while i < MOST_PEOPLE()
-        if _people[i] && _agreements[i] != NOTHING() && IsTalkingToPlayer(_people[i])
+        if _people[i] && _agreements[i] != NOTHING() && !IsFromStory(i) && IsTalkingToPlayer(_people[i])
             TellConversation(i)
         endIf
         i += 1
@@ -578,6 +798,7 @@ Function TellConversation(int i)
         return ; It is still to come
     endIf
     Close(i)
+    TellAboutChange()
 EndFunction
 
 
@@ -595,11 +816,11 @@ Function PlanNextLook()
         if _areStanding[i]
             isNeeded = true
         endIf
-        if _people[i] && _agreements[i] == AGREED()
+        if _people[i] && _agreements[i] == AGREED() && _places[i] != ""
             isNeeded = true
             float then = _begins[i]
             if then <= now
-                then = _ends[i]
+                then = _ends[i] ; 0 for a story: MantellaSoftware says when that is over
             endIf
             if then > now && (next == 0.0 || then < next)
                 next = then
@@ -621,6 +842,11 @@ EndFunction
 
 ReferenceAlias Function AliasOf(int first, int i)
     return GetAlias(first + i) as ReferenceAlias
+EndFunction
+
+; Of what MantellaActorChecks.UnavailableReason says: they won't be there a moment later either
+bool Function IsNotThere(string reason) global
+    return reason == "gone" || reason == "disabled" || reason == "dead"
 EndFunction
 
 ; In the same building or the same part of the open country
@@ -675,6 +901,7 @@ Function SendPlaces(string placeName = "", int number = 0)
     int handle = SKSE_HTTP.createDictionary()
     SKSE_HTTP.setString(handle, mConsts.KEY_REQUESTTYPE, mConsts.KEY_REQUESTTYPE_WORLDSTORIES_PLACES)
     SKSE_HTTP.setStringArray(handle, mConsts.KEY_WORLDSTORIES_PLACES, places)
+    SKSE_HTTP.setStringArray(handle, mConsts.KEY_WORLDSTORIES_HOLDNAMES, HoldNames())
     if number > 0
         SKSE_HTTP.setString(handle, mConsts.KEY_WORLDSTORIES_PLACENAME, placeName)
         SKSE_HTTP.setInt(handle, mConsts.KEY_WORLDSTORIES_PLACENUMBER, number)
@@ -682,9 +909,29 @@ Function SendPlaces(string placeName = "", int number = 0)
     SKSE_HTTP.sendLocalhostHttpRequest(handle, conversation.repository.HttpPort, mConsts.HTTP_ROUTE_MAIN)
 EndFunction
 
+; "FormID|name" for each hold, with the ID as it is in its own file. The places name their hold in the language of the game, and
+; MantellaSoftware only knows the English names
+string[] Function HoldNames()
+    Location[] holds = MantellaListenerScript.FindHolds()
+    string[] names = Utility.CreateStringArray(holds.Length)
+    int i = 0
+    while i < holds.Length
+        if holds[i]
+            names[i] = Math.LogicalAnd(holds[i].GetFormID(), 0x00FFFFFF) + "|" + holds[i].GetName()
+        endIf
+        i += 1
+    endWhile
+    return names
+EndFunction
+
 ; Written by the plugin, because many places from mods can't be named in any other way
 Function WriteLine(int i)
-    string text = "Meet " + _people[i].GetDisplayName() + " at " + _placeNames[i] + " on the " + DateText(_begins[i]) + " at " + HourText(_begins[i])
+    string text = ""
+    if IsFromStory(i)
+        text = _storyLines[i]
+    else
+        text = "Meet " + _people[i].GetDisplayName() + " at " + _placeNames[i] + " on the " + DateText(_begins[i]) + " at " + HourText(_begins[i])
+    endIf
     MantellaQuestChecks.SetObjectiveText(self, FIRST_LINE() + i, text)
 EndFunction
 

@@ -4,6 +4,8 @@ It takes about 4 minutes and needs neither MantellaSoftware nor any help. It agr
 Riverwood, and with Hulda, moves the player around, lets hours pass, and checks where people are. In the middle it makes the save mpm_middle
 and loads it. The results are in SKSE\Plugins\StorageUtilData\MantellaMeetTest_results.txt. The test doesn't put anything back: loading the
 save you began with does.
+Run 5 (setpqv MantellaQuest storyTestRun 5) takes about a minute, and is about people who wait for the player because of a story. The test sends
+the news itself, so MantellaSoftware must not be running.
 tests/world_stories/test_story_meetings.py in the Mantella repository plays this test in a made-up game}
 
 string Function INN() global
@@ -19,7 +21,7 @@ string Function FAILURES() global
     return "MantellaMeetTestFailures"
 EndFunction
 
-; testRun: 3 from the console, and 4 after the test has loaded its save
+; testRun: 3 or 5 from the console, and 4 after the test has loaded its save
 Function Run(int testRun, MantellaRepository repository, MantellaConversation conversation) global
     MantellaMeetings meetings = MantellaMeetings.Get()
     if !MantellaMeetings.CanMeet() || conversation.IsRunning() || !MantellaQuestChecks.FindPlaceDoor(INN()) || !MantellaQuestChecks.FindPlaceDoor(ORGNARS_INN())
@@ -28,7 +30,7 @@ Function Run(int testRun, MantellaRepository repository, MantellaConversation co
     endIf
     ; Where the player goes to. Not a thing that is in the place anyway: the game doesn't know most of them while they are far away
     ObjectReference marker = Game.GetPlayer().PlaceAtMe(Game.GetFormFromFile(0x00000034, "Skyrim.esm"), 1, true) ; XMarkerHeading
-    if testRun == 3
+    if testRun != 4
         repository.radiantEnabled = false
         repository.npcInitiativeEnabled = false
         repository.npcEventEnabled = false
@@ -51,8 +53,10 @@ Function Run(int testRun, MantellaRepository repository, MantellaConversation co
     endIf
     if testRun == 3
         RunMeeting(repository, meetings, orgnar, hulda, marker)
-    else
+    elseIf testRun == 4
         RunAfterLoad(meetings, orgnar, hulda, marker)
+    else
+        RunStoryWaits(repository, meetings, orgnar, hulda, marker)
     endIf
 EndFunction
 
@@ -123,7 +127,86 @@ Function RunAfterLoad(MantellaMeetings meetings, Actor orgnar, Actor hulda, Obje
 
     string[] places = MantellaQuestChecks.ListPlaces()
     Check(places.Length > 100, "places", places.Length + " places are known")
+    Finish()
+EndFunction
 
+; People wait because of a story, the way MantellaSoftware's news say it. The player is in Orgnar's inn
+Function RunStoryWaits(MantellaRepository repository, MantellaMeetings meetings, Actor orgnar, Actor hulda, ObjectReference marker) global
+    ; Orgnar waits at the Bannered Mare, somebody the game doesn't have as well, and Hulda wherever she is
+    string[] names = new string[3]
+    string[] baseIds = new string[3]
+    string[] refIds = new string[3]
+    string[] places = new string[3]
+    string[] lines = new string[3]
+    names[0] = "Orgnar"
+    baseIds[0] = "013479"
+    refIds[0] = "013486"
+    places[0] = INN()
+    lines[0] = "Meet Orgnar at The Bannered Mare"
+    names[1] = "Nobody With This Name"
+    places[1] = INN()
+    lines[1] = "Meet nobody at The Bannered Mare"
+    names[2] = "Hulda"
+    baseIds[2] = "013BA3"
+    refIds[2] = "01A66E"
+    lines[2] = "Meet Hulda"
+    string[] answers = HearNews(meetings, names, baseIds, refIds, places, lines)
+    Check(answers.Length == 3 && answers[0] == "brought" && answers[1] == "missing" && StringUtil.Find(answers[2], "at|") == 0 && StringUtil.GetLength(answers[2]) > 3, "answers", "what the game says about them: " + PapyrusUtil.StringJoin(answers, ", "))
+    Check(LinesShown(meetings) == 2 && repository.storyPlaceHere == "", "lines", "two lines in the journal, and nobody waits here")
+
+    ; The player comes in. Only Orgnar was brought
+    GoTo(marker, INN())
+    Check(WaitForStanding(meetings, orgnar), "waits", "he stands there: " + Describe(meetings, orgnar))
+    Check(!meetings.SpotOf(hulda), "not-moved", "she goes on with her day: " + Describe(meetings, hulda))
+    Check(repository.storyPlaceHere == INN(), "place", "conversations are told where people wait: " + repository.storyPlaceHere)
+
+    ; Now only Hulda waits, here. Orgnar has talked with the player, and stays until they leave
+    names = new string[1]
+    baseIds = new string[1]
+    refIds = new string[1]
+    places = new string[1]
+    lines = new string[1]
+    names[0] = "Hulda"
+    baseIds[0] = "013BA3"
+    refIds[0] = "01A66E"
+    places[0] = INN()
+    lines[0] = "Meet Hulda at The Bannered Mare"
+    HearNews(meetings, names, baseIds, refIds, places, lines)
+    Check(WaitForStanding(meetings, hulda), "waits-at-once", "she waits while the player is there already: " + Describe(meetings, hulda))
+    Check(LinesShown(meetings) == 1 && IsStanding(meetings, orgnar), "stays", "his line is gone, and he stays: " + Describe(meetings, orgnar))
+
+    ; Nobody waits any more. News without these lists say so
+    string[] nobody
+    HearNews(meetings, nobody, nobody, nobody, nobody, nobody)
+    Check(LinesShown(meetings) == 0 && !meetings.DoesStoryWait(), "nobody", "no line is left in the journal")
+    GoTo(marker, ORGNARS_INN())
+    Location riverwood = Game.GetFormFromFile(0x00013163, "Skyrim.esm") as Location
+    Check(!meetings.SpotOf(orgnar) && !meetings.SpotOf(hulda) && orgnar.IsInLocation(riverwood) && repository.storyPlaceHere == "", "all-back", "once the player has left, he is back in Riverwood: " + Describe(meetings, orgnar))
+    Finish()
+EndFunction
+
+; Like news from MantellaSoftware, and the game's next request after them. Returns what this says about each of these people
+string[] Function HearNews(MantellaMeetings meetings, string[] names, string[] baseIds, string[] refIds, string[] places, string[] lines) global
+    MantellaConstants consts = meetings.mConsts
+    int news = SKSE_HTTP.createDictionary()
+    if names
+        SKSE_HTTP.setStringArray(news, consts.KEY_WORLDSTORIES_WAITNAMES, names)
+        SKSE_HTTP.setStringArray(news, consts.KEY_WORLDSTORIES_WAITBASEIDS, baseIds)
+        SKSE_HTTP.setStringArray(news, consts.KEY_WORLDSTORIES_WAITREFIDS, refIds)
+        SKSE_HTTP.setStringArray(news, consts.KEY_WORLDSTORIES_WAITPLACES, places)
+        SKSE_HTTP.setStringArray(news, consts.KEY_WORLDSTORIES_WAITLINES, lines)
+    endIf
+    meetings.TakeStoryPeople(news)
+    int request = SKSE_HTTP.createDictionary()
+    meetings.AddToNewsRequest(request)
+    string[] answers = new string[1]
+    if SKSE_HTTP.hasKey(request, consts.KEY_WORLDSTORIES_ANSWERS)
+        answers = SKSE_HTTP.getStringArray(request, consts.KEY_WORLDSTORIES_ANSWERS)
+    endIf
+    return answers
+EndFunction
+
+Function Finish() global
     int failures = StorageUtil.GetIntValue(None, FAILURES())
     WriteLine("=== The test is done. Failures: " + failures)
     if failures == 0

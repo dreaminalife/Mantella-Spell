@@ -813,6 +813,7 @@ function RequestContinueConversation(bool updateInGameEvents = false, bool build
             string[] past_events = deepcopy(_ingameEvents)
             SKSE_HTTP.setStringArray(_contextHandle, mConsts.KEY_CONTEXT_INGAMEEVENTS, past_events)
             ClearIngameEvent()
+            AddStoryPlace(_contextHandle)
             SKSE_HTTP.setNestedDictionary(handle, mConsts.KEY_CONTEXT, _contextHandle)
         endIf
 
@@ -4236,10 +4237,18 @@ int Function BuildContextDetails(bool isConversationStart = false, bool addNearb
     endIf
     AddWeatherAndHour(context, isConversationStart || repository.playerTrackingOnWeatherChange, isConversationStart || repository.playerTrackingOnTimeChange)
     AddQuestCheckResults(context)
+    AddStoryPlace(context)
     if addNearby
         AddNearbyActorsContext(context) ; For action targeting
     endIf
     return context
+EndFunction
+
+; Where somebody waits for the player. MantellaSoftware then knows whether a conversation takes place there. Nothing is asked of the game
+Function AddStoryPlace(int context)
+    if repository.storyPlaceHere != ""
+        SKSE_HTTP.setString(context, mConsts.KEY_CONTEXT_STORYPLACE, repository.storyPlaceHere)
+    endIf
 EndFunction
 
 ; The events since the last request, which then start over

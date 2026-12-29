@@ -91,6 +91,7 @@ Event OnPlayerLoadGame()
     RegisterForModEvent("Mantella_ActionTest", "OnActionTest")
     RegisterForModEvent("Mantella_HeardLinesTest", "OnHeardLinesTest")
     RegisterForModEvent("Mantella_StoryTest", "OnStoryTest")
+    RegisterForModEvent(MantellaMeetings.CHANGED_EVENT(), "OnMeetingsChanged")
     if repository.heardLinesTestOnLoad != 0 ; A save the in-game test of Vanilla Dialogues made: it goes on with its next run
         float heardLinesRun = repository.heardLinesTestOnLoad as float
         repository.heardLinesTestOnLoad = 0
@@ -233,8 +234,11 @@ Function SendWorldStoriesDay(bool isWithoutConversation = false)
     endIf
     SKSE_HTTP.setInt(handle, consts.KEY_WORLDSTORIES_HOLD, holdId)
     SKSE_HTTP.setBool(handle, consts.KEY_WORLDSTORIES_NOCONVERSATION, isWithoutConversation)
-    SKSE_HTTP.setBool(handle, consts.KEY_WORLDSTORIES_CANCOME, repository.CanStoryPeopleCome())
-    SKSE_HTTP.setBool(handle, consts.KEY_WORLDSTORIES_CANMEET, MantellaMeetings.CanMeet())
+    bool canMeet = MantellaMeetings.CanMeet()
+    SKSE_HTTP.setBool(handle, consts.KEY_WORLDSTORIES_CANMEET, canMeet)
+    SKSE_HTTP.setBool(handle, consts.KEY_WORLDSTORIES_CANCOMEANDWAIT, canMeet && repository.CanStoryPeopleCome())
+    MantellaMeetings meetings = MantellaMeetings.Get()
+    SKSE_HTTP.setBool(handle, consts.KEY_WORLDSTORIES_HASWAITING, meetings && meetings.DoesStoryWait())
     SKSE_HTTP.sendLocalhostHttpRequest(handle, repository.HttpPort, consts.HTTP_ROUTE_MAIN)
 EndFunction
 
@@ -284,8 +288,8 @@ Function AnswerWorldStories(int questions, MantellaConstants consts)
     SKSE_HTTP.sendLocalhostHttpRequest(handle, repository.HttpPort, consts.HTTP_ROUTE_MAIN)
 EndFunction
 
-; People in the stories who want to talk to the player. MantellaSoftware knows who they are. The game only shows its messages, and lets the
-; people walk up to the player in the town they live in
+; People in the stories who want to talk to the player or wait for them. MantellaSoftware knows who they are. The game only shows its messages,
+; lets the people walk up to the player in the town they live in, and lets them wait at a place (MantellaMeetings)
 
 string[] _storyMessages ; Finished texts, shown in turns
 int _nextStoryMessage = 0
@@ -295,6 +299,7 @@ string[] _storyBaseIds
 string[] _storyRefIds
 int _storyNewsNumber = 0 ; Of the last request for news. Replies to earlier ones, also from before a save was loaded, are ignored
 string _storyNewsId = "" ; The news the game has, so MantellaSoftware only answers once there is something else
+bool _isWaitingForNews = false ; MantellaSoftware wants to be asked, so it also hears about new meetings
 float _storyVisitDueAt = 0.0 ; When to look whether one of them can come, in real time. 0 for never. Looked for only once per arrival
 float _storyVisitAt = -100.0 ; When somebody came last, in real time
 Form[] _storyVisitors ; Who came to the player or talked to them on _storyVisitDay: each comes at most once a day
@@ -318,21 +323,37 @@ Function ForgetStoryNews()
     _storyRefIds = _noCheckStrings
     _storyNewsId = ""
     _storyNewsNumber = Utility.RandomInt(1, 1000000000)
+    _isWaitingForNews = false
     _storyVisitDueAt = 0.0
     _storyVisitAt = -100.0 ; Real time starts from 0 on every game launch
 EndFunction
 
 ; MantellaSoftware keeps this request until there is something new for the game, however long that takes. So nothing is asked at intervals.
-; A newer request takes the place of the one before
+; A newer request takes the place of the one before. It also says who can wait for the player where, and what was agreed on with MeetAt
 Function AskForStoryNews(MantellaConstants consts)
     _storyNewsNumber += 1
+    int number = _storyNewsNumber
+    _isWaitingForNews = true
     int handle = SKSE_HTTP.createDictionary()
     SKSE_HTTP.setString(handle, consts.KEY_REQUESTTYPE, consts.KEY_REQUESTTYPE_WORLDSTORIES_NEWS)
     SKSE_HTTP.setString(handle, consts.KEY_STARTCONVERSATION_WORLDID, PlayerRef.GetDisplayName() + repository.worldID)
-    SKSE_HTTP.setInt(handle, consts.KEY_WORLDSTORIES_NEWSNUMBER, _storyNewsNumber)
+    SKSE_HTTP.setInt(handle, consts.KEY_WORLDSTORIES_NEWSNUMBER, number)
     SKSE_HTTP.setString(handle, consts.KEY_WORLDSTORIES_NEWSID, _storyNewsId)
-    SKSE_HTTP.sendLocalhostHttpRequest(handle, repository.HttpPort, consts.HTTP_ROUTE_MAIN)
+    MantellaMeetings meetings = MantellaMeetings.Get()
+    if meetings
+        meetings.AddToNewsRequest(handle)
+    endIf
+    if number == _storyNewsNumber ; Else another one was begun meanwhile. This one would take its place, and nobody waits for its answer
+        SKSE_HTTP.sendLocalhostHttpRequest(handle, repository.HttpPort, consts.HTTP_ROUTE_MAIN)
+    endIf
 EndFunction
+
+; From MantellaMeetings: something was agreed on with MeetAt or is over, or somebody who should wait because of a story can't
+Event OnMeetingsChanged(string eventName, string strArg, float numArg, Form sender)
+    if _isWaitingForNews
+        AskForStoryNews(conversation.mConsts)
+    endIf
+EndEvent
 
 Function TakeStoryNews(int news, MantellaConstants consts)
     if SKSE_HTTP.getInt(news, consts.KEY_WORLDSTORIES_NEWSNUMBER, 0) != _storyNewsNumber
@@ -351,6 +372,10 @@ Function TakeStoryNews(int news, MantellaConstants consts)
         baseIds = SKSE_HTTP.getStringArray(news, consts.KEY_WORLDSTORIES_BASEIDS)
         refIds = SKSE_HTTP.getStringArray(news, consts.KEY_WORLDSTORIES_REFIDS)
     endIf
+    MantellaMeetings meetings = MantellaMeetings.Get()
+    if meetings
+        meetings.TakeStoryPeople(news) ; Before the ID, which says that the game has all of these news
+    endIf
     _storyNewsId = SKSE_HTTP.getString(news, consts.KEY_WORLDSTORIES_NEWSID, "")
     _storyMessages = messages
     _isStoryMessageDue = true
@@ -361,7 +386,12 @@ Function TakeStoryNews(int news, MantellaConstants consts)
         _storyVisitDueAt = Utility.GetCurrentRealTime()
     endIf
     if SKSE_HTTP.getBool(news, consts.KEY_WORLDSTORIES_ASKNEWS, false)
-        AskForStoryNews(consts)
+        AskForStoryNews(consts) ; This also lets those wait who should now
+        return
+    endIf
+    _isWaitingForNews = false
+    if meetings
+        meetings.WaitForStoryPeople() ; Mostly nobody any more, such as after World Stories was turned off
     endIf
 EndFunction
 
@@ -392,6 +422,17 @@ string Function FirstStoryMessage()
         return ""
     endIf
     return _storyMessages[0]
+EndFunction
+
+; For the in-game test (MantellaStoryWaitTest)
+string Function AllStoryMessages()
+    string text = FirstStoryMessage()
+    int i = 1
+    while text != "" && i < _storyMessages.Length
+        text += " " + _storyMessages[i]
+        i += 1
+    endWhile
+    return text
 EndFunction
 
 int Function StoryMessagesShown()
@@ -490,11 +531,14 @@ bool Function StartStoryVisit()
     endIf
     StartStoryVisitDay()
     string[] reasons = MantellaActorChecks.UnavailableReasons(people)
+    MantellaMeetings meetings = MantellaMeetings.Get()
     Actor visitor = None
     int i = 0
     while i < people.Length && !visitor
         if _storyVisitors.Find(people[i]) >= 0
             _lastStoryVisit = "came today already"
+        elseIf meetings && meetings.SpotOf(people[i]) ; The player has come to them
+            _lastStoryVisit = "waits here"
         elseIf reasons[i] != ""
             _lastStoryVisit = reasons[i]
         else
@@ -582,24 +626,29 @@ Function LookWhoComesOnArrival()
     endIf
 EndFunction
 
+; The nine holds and Solstheim, which is None without Dragonborn
+Location[] Function FindHolds() global
+    Location[] holds = new Location[10]
+    holds[0] = Game.GetFormFromFile(0x016772, "Skyrim.esm") as Location ; Whiterun
+    holds[1] = Game.GetFormFromFile(0x016770, "Skyrim.esm") as Location ; Haafingar
+    holds[2] = Game.GetFormFromFile(0x01676F, "Skyrim.esm") as Location ; Falkreath
+    holds[3] = Game.GetFormFromFile(0x01676E, "Skyrim.esm") as Location ; Hjaalmarch
+    holds[4] = Game.GetFormFromFile(0x01676D, "Skyrim.esm") as Location ; The Pale
+    holds[5] = Game.GetFormFromFile(0x01676C, "Skyrim.esm") as Location ; The Rift
+    holds[6] = Game.GetFormFromFile(0x01676B, "Skyrim.esm") as Location ; Winterhold
+    holds[7] = Game.GetFormFromFile(0x01676A, "Skyrim.esm") as Location ; Eastmarch
+    holds[8] = Game.GetFormFromFile(0x016769, "Skyrim.esm") as Location ; The Reach
+    holds[9] = Game.GetFormFromFile(0x016E2A, "Dragonborn.esm") as Location ; Solstheim
+    return holds
+EndFunction
+
 ; Remembers the hold a place belongs to. Keeps the one before for a place that belongs to none, and in open country (None)
 Function RememberHold(Location place)
     if !place || (_lastHold && (place == _lastHold || _lastHold.IsChild(place)))
         return ; Mostly the same hold as before, so this is one call to the game
     endIf
     if !_holds || _holds.Length != 10
-        Location[] holds = new Location[10]
-        holds[0] = Game.GetFormFromFile(0x016772, "Skyrim.esm") as Location ; Whiterun
-        holds[1] = Game.GetFormFromFile(0x016770, "Skyrim.esm") as Location ; Haafingar
-        holds[2] = Game.GetFormFromFile(0x01676F, "Skyrim.esm") as Location ; Falkreath
-        holds[3] = Game.GetFormFromFile(0x01676E, "Skyrim.esm") as Location ; Hjaalmarch
-        holds[4] = Game.GetFormFromFile(0x01676D, "Skyrim.esm") as Location ; The Pale
-        holds[5] = Game.GetFormFromFile(0x01676C, "Skyrim.esm") as Location ; The Rift
-        holds[6] = Game.GetFormFromFile(0x01676B, "Skyrim.esm") as Location ; Winterhold
-        holds[7] = Game.GetFormFromFile(0x01676A, "Skyrim.esm") as Location ; Eastmarch
-        holds[8] = Game.GetFormFromFile(0x016769, "Skyrim.esm") as Location ; The Reach
-        holds[9] = Game.GetFormFromFile(0x016E2A, "Dragonborn.esm") as Location ; Solstheim
-        _holds = holds
+        _holds = FindHolds()
     endIf
     int i = 0
     while i < _holds.Length
@@ -1398,7 +1447,9 @@ Event OnHeardLinesTest(string eventName, string strArg, float numArg, Form sende
 EndEvent
 
 Event OnStoryTest(string eventName, string strArg, float numArg, Form sender)
-    if numArg >= 3.0 ; 3 and 4 are the two runs of the test of meetings
+    if numArg == 6.0 ; Stories that wait for the player, with MantellaSoftware running
+        MantellaStoryWaitTest.Run(repository, conversation, self)
+    elseIf numArg >= 3.0 ; 3 and 4 are the two runs of the test of meetings, and 5 is that of people who wait because of a story
         MantellaMeetTest.Run(numArg as int, repository, conversation)
     else
         MantellaStoryTest.Run(numArg as int, repository, conversation, self)

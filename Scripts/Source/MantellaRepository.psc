@@ -25,6 +25,7 @@ bool property useHotkeyToStartMic auto
 float property MantellaEffectResponseTimer auto
 bool property showReminderMessages auto
 bool property hideStoryMessages auto ; Show Story Messages, stored the other way round: on by default, also in saves from before it
+string property storyPlaceHere auto ; The ID of the building the player is in, if somebody waits for them there (MantellaMeetings). Sent with each line of a conversation
 
 int property MantellaStartHotkey auto
 int property MantellaListenerTextHotkey auto
@@ -178,7 +179,7 @@ int property eventTestRun auto ; Set to 1 from the console (setpqv MantellaQuest
 int property talkTestRun auto ; Set to 1 from the console (setpqv MantellaQuest talkTestRun 1) to run the in-game test of the talk settings. See MantellaTalkTest
 int property actionTestRun auto ; Set to 1 from the console (setpqv MantellaQuest actionTestRun 1) to run the in-game test of the NPC actions, 2 to run it with Advanced Actions on, 3 and 4 for other mods' actions (4 with Advanced Actions on). See MantellaActionTest
 int property heardLinesTestRun auto ; Set to 1 from the console (setpqv MantellaQuest heardLinesTestRun 1) to run the in-game test of Vanilla Dialogues. See MantellaHeardLinesTest
-int property storyTestRun auto ; Set to 1 from the console (setpqv MantellaQuest storyTestRun 1) to run the in-game test of the player in World Stories. See MantellaStoryTest. 3 for the test of meetings, MantellaMeetTest
+int property storyTestRun auto ; Set to 1 from the console (setpqv MantellaQuest storyTestRun 1) to run the in-game test of the player in World Stories. See MantellaStoryTest. 3 or 5 for the tests of meetings, MantellaMeetTest. 6 for the test of stories that wait for the player, MantellaStoryWaitTest
 int property storyTestOnLoad auto ; The run of that test to go on with when this save is loaded. Set in the save the test makes
 int property heardLinesTestOnLoad auto ; The run of that test to go on with when this save is loaded. Set in the saves the test makes
 

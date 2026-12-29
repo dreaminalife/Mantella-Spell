@@ -6,7 +6,8 @@ December 25, 2026 · @Yuji
 
 - Later steps, conversations about a story, and loading older saves have not been tried in the game yet.
 - The feature is not in any release yet.
-- How people from a story come to the player has a document of its own, with what is built and what is still a plan: [world-stories-player-doc.md](world-stories-player-doc.md). It also has the newer prompts.
+- How people from a story come to the player or wait for them has a document of its own: [world-stories-player-doc.md](world-stories-player-doc.md). It also has the newer prompts.
+- Everything that is planned but not built yet is in [world-stories-next-doc.md](world-stories-next-doc.md).
 
 ## What it does
 
@@ -14,7 +15,7 @@ People in Skyrim want things, make plans, talk to each other, succeed, fail, and
 
 The player discovers these stories by talking to people. The innkeeper of Whiterun may drop a hint about something she overheard. The man she overheard has no idea that she knows. A third person has never heard of the matter at all.
 
-The first version is made of text only. Nobody walks anywhere because of a story, and nothing in the game world changes. A story changes what people remember, what they know, how they feel about each other, and therefore what they say. There is a plan to change this for steps in which the player takes part, in [world-stories-player-doc.md](world-stories-player-doc.md).
+The first version is made of text only. Nobody walks anywhere because of a story, and nothing in the game world changes. A story changes what people remember, what they know, how they feel about each other, and therefore what they say. Since then, people from a story can also walk up to the player or wait for them somewhere (see [world-stories-player-doc.md](world-stories-player-doc.md)).
 
 This happens again and again for as long as the player keeps playing. Mantella starts the stories, moves them forward, ends them and begins new ones without the player having to do anything.
 
@@ -209,7 +210,7 @@ Mantella asks about these people before the next step. If one of them turns out 
 
 **People who only appear during a quest.** About 60 characters of the original game are hidden at the beginning. For half of them, the game can always say whether they have appeared. For the other half, it only knows this while the player is near them. So Mantella has a short fixed list of these people, and leaves them out until the game has reported them as present once.
 
-**Children are not in stories yet.** They should be able to have their own stories, but first we need strict rules for them. How this works is still open (see "Open questions"). Until then, they are never drawn, and a version in which a child takes part is left out. The language model also gets the names of the children in this hold among the people who cannot take part.
+**Children are not in stories yet.** They should be able to have their own stories, but first we need strict rules for them. How this works is still open (see [world-stories-next-doc.md](world-stories-next-doc.md#how-can-children-be-in-stories)). Until then, they are never drawn, and a version in which a child takes part is left out. The language model also gets the names of the children in this hold among the people who cannot take part.
 
 **Teenagers count as children.** The game treats them as adults, so its answer is not enough. For example, the bio of Julienne Lylvieve calls her "an adolescent girl", but in the game she is an ordinary grown woman. The original game has about fifteen such people, and a few mods have some too. Mantella recognizes everybody under eighteen in three ways, and one of them is enough:
 
@@ -1410,23 +1411,11 @@ This is built, and the first stories have begun in the game. Next, we play. We c
 
 ### After that: the player in the stories
 
-This is planned, and has its own document with the order in which we build it: [world-stories-player-doc.md](world-stories-player-doc.md).
+This is built too, and has its own document: [world-stories-player-doc.md](world-stories-player-doc.md).
 
-## Later, not in this first version
+## What is not built yet
 
-- **Small plans for ordinary people.** Ysolda tries to get a better price from a Khajiit caravan this week. Such plans make the world feel fuller, but they are also where meaningless events come from. They can be added later as stories with only one or two steps.
-- **Stories that meet.** Two running stories share a person, and what happens in one changes the other.
-- **Update the memories after a change by hand.** With one button, the judge would write the memories of everybody in a step again, after the player has changed its text. This needs a short prompt of its own.
-- **Rumors.** People who are not part of a story hear a version of it that is incomplete or wrong.
-- **Visible traces in the game**, such as a letter that the player can find.
-- **People who really move in every step**, and not only in scenes with the player.
-- **Stories about the player.** For example, Nazeem feels insulted by something the player said, and sets out to ruin the player's reputation in Whiterun. This could be the most exciting kind of story, because it is personal. But the language model might claim that the player did something that never happened, and not every player wants to be schemed against. In the first version, the player can only become involved by talking to people. The plan in [world-stories-player-doc.md](world-stories-player-doc.md) goes further, but even there, no story is about the player. Later, this could be a setting of its own that is off at first, with stories that build only on conversations that really took place.
-
-## Open questions
-
-### How can children be in stories?
-
-Children should be able to have their own stories. This needs a strict way to make sure that they are never part of anything sexual or romantic. @Yuji decides how this works. Until then, children and teenagers are not in any story.
+All plans, ideas for later and open questions are in [world-stories-next-doc.md](world-stories-next-doc.md), also how children could be in stories.
 
 ## For developers
 

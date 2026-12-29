@@ -2,11 +2,13 @@
 
 December 27, 2026 · @Yuji
 
-**Where it stands:** case 1 and the action MeetAt are built (steps 2 and 4 of "The order in which we build it"). They have been tested without the game. MeetAt also passed all 15 checks of its test in the game. Real meetings with Hulda at Jorrvaskr worked too: one the player came to, and one the player missed. Agreeing on a meeting before Mantella has the list of places has only been tested without the game. Case 1 has not been tried in the game yet. Case 2 is still a plan. It builds on World Stories, which is described in [world-stories-doc.md](world-stories-doc.md).
+**Where it stands:** everything here is built and tested without the game. In the game, only MeetAt has been tried so far. It passed all 15 checks of its test, and real meetings with Hulda at Jorrvaskr worked too: one the player came to, and one the player missed. Still to be tried in the game are both cases, and agreeing on a meeting before Mantella has the list of places. All of this builds on World Stories, which is described in [world-stories-doc.md](world-stories-doc.md).
+
+**This document only describes what is built.** Everything that is planned but not built yet, also changes to what is described here, is in [world-stories-next-doc.md](world-stories-next-doc.md).
 
 ## What it does
 
-Today, the prompts of World Stories say that the player should not be involved. This plan changes that a little: the player is still not there when a step happens, but somebody can come to them after it, or wait for them before the next one. This can happen in two ways:
+At first, the prompts of World Stories said that the player should not be involved. This changes that a little: the player is still not there when a step happens, but somebody can come to them after it, or wait for them before the next one. This can happen in two ways:
 
 1. **Somebody wants to talk to the player.** After a step, somebody in the story might want to talk to the player in private, for whatever reason. The story itself does not have to mention it. When the player is in their town, they walk up and start the conversation. The story does not wait for this.
 2. **The player has to be present in the next step, or agreed to be.** When this step is due, the people who need the player or agreed on it with them wait at a place, the game tells the player, and the story waits.
@@ -17,7 +19,7 @@ Today, the prompts of World Stories say that the player should not be involved. 
 
 **A story only involves the player if somebody in it has a reason.** The reason has to be there already, in what this person knows or remembers. Friends of the player could plan a birthday party for them, for example. But most people in Skyrim have never even talked to the player, so their stories leave the player out. Involving the player is something nice that can happen, and not the purpose of World Stories.
 
-**The player can also start a story or an event of their own.** The world goes on by itself, and most of it has nothing to do with the player. But whenever they want something special to happen, they can write down an idea for it. This has a plan of its own: [world-stories-your-idea-doc.md](world-stories-your-idea-doc.md).
+**Later, the player can also start a story or an event of their own.** The world goes on by itself, and most of it has nothing to do with the player. But whenever they want something special to happen, they will be able to write down an idea for it. This is not built yet. The plan is in [world-stories-next-doc.md](world-stories-next-doc.md#4-your-idea-starting-a-story-or-an-event-of-your-own).
 
 ## Words used in this document
 
@@ -142,6 +144,8 @@ This is decided from the story so far, and from everything that people remember 
 | The player does not come within three days | The next step is written at once, without asking again. The request says that the player did not show up. |
 | The player presses Go On Without Me | The same, but right away. |
 | Somebody who was expected there dies or disappears | If it is the main person, the story ends. Otherwise, the next step is written without asking again, and everybody knows about it. |
+| One of them agrees on another meeting with the player, with MeetAt | The new meeting takes the place of the waiting, and the story goes on after it. If they have met, Mantella asks again. If the player missed it, this is what the request says. |
+| One of them travels with the player | They don't wait anywhere, and only want to talk. If the player never does, nobody says that this person waited in vain. |
 
 **The three days are a setting.** They only begin when the game has received who is waiting, also if the messages are turned off. If the player sleeps for a week right after the question was answered, the time is not already over.
 
@@ -218,7 +222,7 @@ People who are waiting at different places get one message for each place. With 
 | Several people want to talk to the player | One comes at each arrival, beginning with the one who has wanted to for the longest time. |
 | Somebody wants to talk to the player, and is then named as waiting | Before a next step, only the waiting counts. They stay at the place, do not walk up to the player, and only the message about the waiting is shown. After the last step, both count: they come to the player first, and wait there afterwards. |
 | Two stories wait for the player at once | This is possible. They never need the same person, because nobody is in two stories at the same time. |
-| The person begins to travel with the player | They can talk at any time, so nobody has to come. If they are the main person, the story pauses afterwards until they no longer travel with the player, as it does today. |
+| The person begins to travel with the player | They can talk at any time, so nobody has to come. The message says that they want to talk to the player, and no longer where they wait. The others still wait at the place. If they are the main person, the story pauses afterwards until they no longer travel with the player, as it does today. |
 | The player leaves the hold | In case 1, the person waits for the next visit. In case 2, the days go on. |
 | The player loads an older save | The step disappears with its memories, its message and its journal line, and comes back on its day. The same goes for a waiting that began later. Whoever has talked to the player since then wants to talk again. |
 | The player loads a save from earlier on the same day | Everything stays as it was, because World Stories only counts days. If they have talked on this day, it still counts. |
@@ -326,7 +330,7 @@ The first one is on the World tab, and comes with case 2. The second one is in M
 2. **Case 1, with people who are nearby.** This is built. The new part of the judge's answer, the message with its switch, the World tab, and the person walking up. This uses what NPC Initiative already does.
 3. **A small test add-on,** which the player runs once in the game. It answers the questions below. This is done.
 4. **The action MeetAt,** described below: finding places by their name, bringing people there, keeping them there, putting them back, and the line in the journal. With this, people in case 1 also come from the other end of the town. This is built.
-5. **Case 2:** the question before a step, the waiting, and the message. It uses what was built for MeetAt.
+5. **Case 2:** the question before a step, the waiting, and the message. It uses what was built for MeetAt. This is built.
 
 **Why MeetAt comes before case 2:** both need the same difficult parts, and MeetAt is much easier to try. The player agrees on a meeting, goes there, and sees whether the person comes. With case 2, they would first need a story in which they agree to something.
 
@@ -362,7 +366,8 @@ This is useful without any story. The player says to Hulda: "Meet me at the Bann
 - A line in the journal says when and where, such as "Meet Hulda at the Bannered Mare on the 19th of Last Seed at 8 PM", with an arrow to the door.
 - A new time replaces the old one. The action CancelTravel also calls off a meeting, but only the one with the person who uses it.
 - If the place is unknown, the time is over, or there are twelve meetings already, nothing is agreed on. A note says who cannot come, where and why, and the person knows it too and can propose something else.
-- Once case 2 is built: if the person is in a story, the meeting becomes case 2, with its place and time.
+- If the person is in a story, the story does not go on before the meeting. If the player does not come, the next step is written without the question, and the request says that the person waited in vain, as in case 2.
+- If this person already waits somewhere because of a story, the meeting they agreed on themselves takes the place of it. The message and the journal line of the old place disappear. After the meeting, Mantella asks again whether somebody waits.
 
 **What happens at the meeting:**
 
@@ -377,7 +382,7 @@ This is useful without any story. The player says to Hulda: "Meet me at the Bann
 - **She dies:** there is no meeting any more.
 - **The player loads an older save:** everything is as it was in that save, because the game itself remembers the meeting.
 
-Case 2 will use the same way to find places by their name, and to bring people there and keep them there.
+Case 2 uses the same way to find places by their name, and to bring people there and keep them there.
 
 ## The new texts for the prompts
 
@@ -714,7 +719,7 @@ What {name} remembers of it: {memory}
 
 `{reason}` is what the answer says about this person. `{memory}` is what they remember of the last step, word for word as the judge wrote it. Without it, the AI would not know which of the many memories is meant.
 
-The first one is for case 1, the second for case 2, and the third for case 2 if several people are waiting.
+The first one is for case 1, the second for case 2, and the third for case 2 if several people are waiting. If somebody could not be brought there, "{name} did not come." follows before the reason. If the player meets one of them somewhere else, it says where they wait instead: "{name} is waiting for {player_name} at The Bannered Mare."
 
 **In the prompt for conversation summaries,** one rule is added: always keep promises, and plans to meet. This also helps in conversations that have nothing to do with a story.
 
@@ -731,7 +736,7 @@ The structure of World Stories is in the developer section of [world-stories-doc
 - **Who has talked.** `player_talks.py` tells the conversation about the people in it (`tell()`), each of them once, and ticks off whoever a summary was really written for (`conversation_ended()`). `Conversation.remembered_by` names these people, also if a conversation is saved in several parts.
 - **The event in the conversation** has a place of its own (`story_events` in `context.py` and `UserMessage`), like the lines people have heard. Max Count Events and Ignored In-Game Events don't drop it, and it is left out of the summary.
 - **What the game hears.** `game_news.py` makes the finished messages and the list of who can come. The game has one request open all the time while World Stories is on (`__wait_for_world_stories_news()` in `mantella_route.py`). Mantella answers it when the news are no longer the ones the game has, which every request names by their ID. It looks again after every saved change and every changed setting, never at intervals, and the request holds up no other one. A newer request ends the older one.
-- **Older add-ons.** The daily message says whether the add-on can do this (`world_stories_can_people_come`). If it doesn't, nobody is saved with a step. `why_nobody_comes()` in `world_stories.py` has the text for the World tab.
+- **Older add-ons.** The daily message says whether the add-on can do both cases (`world_stories_can_come_and_wait`). If it doesn't, nobody is saved with a step. `why_nobody_comes()` in `world_stories.py` has the text for the World tab.
 - **Since the last step.** `since_last_step_text()` in `story_texts.py` writes the line, under a heading of its own in the variable `{changes}`. The judge gets it through `story_so_far_text()`.
 
 **In the add-on**
@@ -750,12 +755,12 @@ The structure of World Stories is in the developer section of [world-stories-doc
 
 - **The action** is `data/actions/meet_at.json`. It is off at the start (`OFF_BY_DEFAULT` in `action_definitions.py`), and left out where nothing may involve the player (`INVOLVE_PLAYER` in `action_rules.py`).
 - **The place.** `resolve_to_id: "place"` lets `function_manager.py` look up the name with `Places.find()` in `src/world_stories/places.py`. Capital letters, punctuation and a "The" at the beginning don't matter. With the same name twice, the one in the town the player is in wins, then the one in their hold, then one that is in a town at all. The action is always sent to the game, also with an unknown place, so that the game can say why nothing was agreed on.
-- **The list of places** comes from the game. The reply to the daily message asks for it if it is missing, the add-on can do meetings and MeetAt is ticked somewhere, also while World Stories is off. It is kept until Mantella is closed.
+- **The list of places** comes from the game. The reply to the daily message asks for it if it is missing and either MeetAt is ticked somewhere, also while World Stories is off, or people in stories can wait for the player. It is kept until Mantella is closed.
 - **If somebody agrees on a meeting before the list is there,** such as when MeetAt was ticked after the save was loaded, the game gets `places_missing` with the action. `AskForPlace()` in `MantellaMeetings.psc` sends the list together with the name of the place and a number. Mantella looks the place up and answers with the same number (`world_stories_places()` in `game_manager.py`), and the game goes on with the meeting. So the player only asks once. If no answer comes within ten seconds, a note says so.
 
 **In the add-on**
 
-- **`MantellaMeetings.psc`** is the only script that knows how a meeting works. There is room for twelve people. `Open()`, `Close()` and `CloseAll()` are the functions that case 2 will use. What was agreed on and whether somebody stands at the place are kept apart, because they go on standing there after the talk.
+- **`MantellaMeetings.psc`** is the only script that knows how a meeting works. There is room for twelve people, those of case 2 included. What was agreed on and whether somebody stands at the place are kept apart, because they go on standing there after the talk.
 - **When it looks.** `Look()` runs after a loading screen, and when a meeting begins or is over (`RegisterForSingleUpdateGameTime()`). Only if somebody could not come at that moment, or is still walking to their spot, does it look again ten seconds later. Without a meeting, it listens to no menu and has no timer.
 - **Getting to the spot.** Within five seconds after a loading screen, `Bring()` puts everybody right on their spot. Later, they walk, and `MakeSureTheyArrive()` puts whoever is still more than 150 units away there after 15 seconds, at the next look. In the test in the game, Hulda had the right package and the way to her spot, but stayed in the middle of the room for 40 seconds. What held her up is not known. In the second test, she still did not walk there, and was put on her spot as intended.
 - **`Mantella.esp`** has a new quest (`MantellaMeetings`) with aliases for people, markers and doors, twelve lines for the journal, and twelve packages that keep somebody standing at their marker. They were added to the file byte by byte, and the rest of the file stayed as it was. So the four packages that Spriggit damages are not touched.
@@ -764,31 +769,38 @@ The structure of World Stories is in the developer section of [world-stories-doc
 
 **The test in the game** is `MantellaMeetTest.psc`. `setpqv MantellaQuest storyTestRun 3` in the console starts it. It takes about four minutes, needs no Mantella window, makes a save of its own called `mpm_middle` and loads it. It shows a message at the end, and writes the results to `MantellaMeetTest_results.txt` in `SKSE\Plugins\StorageUtilData`. `test_story_meetings.py` in Mantella plays this script in its made-up game first, also with mistakes put into `MantellaMeetings.psc` on purpose, which it has to notice.
 
-### Case 2 in Mantella: the plan
+### Case 2, as it is built
 
-- **It belongs to the newest step as well.** `StoryStep` gets one more optional part, `WaitsForPlayer` (the people who are waiting and their reasons, place, the day on which the game received it, and how it ended: open, talked, not come, skipped, person gone). The waiting comes after this step and before the next one. As both are part of the step, loading an older save, rewinding, writing again and deleting handle them without code of their own. A save from before the waiting began must not contain it, so it also needs the day on which it began.
-- **Case 2.** A new class next to `StoryJudge` asks the question, with `StoryRequest` and the client of the judge. `__write_due_step()` in `world_stories.py` calls it before `write_step()`, while it has its turn. If somebody waits, it saves `WaitsForPlayer` and writes nothing. `is_due()` in `story_questions.py` returns False while it is open, and `__continue_story()` closes it when its time is over, before it looks at the day.
-- **When the question is asked.** Not for the first step of a story, not for Write the Next Step, Write This Step Again and Write to the End, and not if the newest step has a `WaitsForPlayer` that ended with not come, skipped or person gone. In these three cases, the next step is written on the same day. If it ended with talked, the day of the next step is drawn again, and the question is asked again on that day. A new waiting then replaces the old one.
-- **Who is in the question.** The people of the story with their bios and memories, like in the request of the writer. Whoever is dead or not in the game is left out, because they cannot wait.
-- **After the last step.** When a step with an ending is saved, the same class asks the same question once more, with the same prompt and the condition `story_is_over`. The answer goes into `WaitsForPlayer` of the last step. Its list of `WantsToTalk` stays as the judge filled it. Whoever is in both comes to the player first: a conversation anywhere else than at the place only closes their `WantsToTalk`, and one at the place closes both. It is asked again if the last step is written again. If it fails, it is tried again like other requests, and the story still counts as over. If the waiting ends with not come or skipped, a fixed sentence is added to the memories of the last step for everybody who waited: "Linnea Farwind waited for Ado at the Bannered Mare, but Ado did not show up." The `WantsToTalk` of everybody who waited is closed at the same moment, and loading a save from before it opens it again. That of other people stays open. While the waiting is open, these people count as busy.
-- **If the question fails,** the step is not written either, and the story tries again like after any other failed request.
-- **Since the last step.** The line about a missed meeting joins the one of case 1 in `{changes}`. In later requests, `steps_text()` adds it after the step to which the waiting belongs. The question before a step gets it in this way too.
-- **Checking the answer.** An answer to the question is rejected if it names somebody who is not in the story. Everything else is read like `wants_to_talk_to_player`: a missing field, `null`, an empty list, an empty text, and the texts "empty", "null", "none" and "nobody" all mean the same, and a name without a reason is accepted. If somebody still wants to talk to the player when the waiting begins, only `WaitsForPlayer` counts for them, except after the last step. A `waiting_place` without `waits_for_player` is ignored. An unknown place is no reason to reject an answer.
-- **Closing through a conversation.** `PlayerTalks` does the same for those who wait as for those who want to talk.
-- **The prompt.** The question before a step becomes a prompt of its own on the Prompts tab, with its own list of allowed variables, the condition `story_is_over`, and an empty entry in `past_built_in_texts.py`. It is used after the last step too. Players with their own version of the other prompts keep it, and with it the sentence that the player should not be involved. The answer format works with it as well, because the new field can be left out.
-- **In the conversation.** The event about the waiting uses the same place as that of case 1.
+**In Mantella**
 
-### Case 2 in the add-on: the plan
+- **What is saved.** `StoryStep` has a list of `WaitsForPlayer`: who waits and why, the place, the day it began, the day the game heard of it, and how it ended (talked, not come, skipped, person gone, not possible, meeting instead, travels with the player). A step can have several, as people can wait again after a talk. Rewinding, writing again and deleting need no code of their own, because it all belongs to the step. An older save hides a waiting that began later, or opens one again that ended later, and both come back on their day (`Record.go_back_to()`).
+- **The question** is `WaitingQuestion` in `story_waiting.py`, with the client of the judge. `world_stories.py` asks it before `write_step()`, and writes nothing if somebody waits. If the question fails, the step is not written either, and Mantella tries again like after any other failed request.
+- **When it is asked.** Not before the first step, not with the buttons that write a step before another one, and not after a waiting that ended without the player. After the last step, it waits until no meeting with somebody in the story is open. After a talk, the day of the next step is drawn again, and the question is asked again on that day.
+- **Who is in the question.** The people of the story with their bios and memories. Whoever is dead or not in the game is left out, because they cannot wait. So is somebody who has become part of another story, which can happen if the question after the last step comes late.
+- **The answer** is rejected only if it names somebody who is not in the question. `null`, an empty list, an empty text, and texts such as "none" and "nobody" all mean nobody. A name without a reason is accepted, and an unknown place too.
+- **When the waiting is over without the player** is decided in `why_nobody_waits_any_more()`. The days begin when the game's next request for news names the news with the waiting in it (`request_for_news()`).
+- **Followers.** `Waiting.at_place` in `player_talks.py` is who waits without those who travel with the player. `make_news()` adds the others to the message about who wants to talk, and the conversation is told the same. `how_waiting_ends()` notes who traveled with the player at the end (`Waiter.was_with_player`), so only the others have waited in vain.
+- **After the last step.** `asks_who_waits` is saved with the last step until the question is answered, so it is asked again after a failed request. If the player does not come, everybody who waited gets a memory of its own for this, after that of the last step. It disappears with an older save.
+- **Who has talked.** `PlayerTalks` handles both cases. The game says in which building the player is if somebody waits there (`storyPlaceHere` in `MantellaRepository.psc`), so Mantella knows whether a conversation takes place where they wait.
+- **What the next request says.** `since_last_step_text()` writes the line about a missed meeting under "Since the Last Step". In later requests, `steps_text()` adds it after the step it followed.
+- **MeetAt.** The game sends everything that was agreed on with each request for news. `use_meetings()` compares it with the last list, and `is_due()` waits for meetings with people from the story. Only a missed one is saved with the step. If one of the people who wait has agreed on a meeting, the waiting ends (`MEETING_INSTEAD`).
 
-- **What the game hears.** The answer to the open request also names who waits, and where. The three days begin when the game's next request shows that it has received this.
-- **Meetings.** `MantellaMeetings.psc` opens and closes the meetings of stories too, with the line in the journal. They have no hour, so `Open()` gets the whole time during which the story waits. The people are named by Mantella, so they are found with `FindPeople()`.
-- **Places.** The question before a step only gets the places of the story's hold. The game names the hold and the town of each place in its list.
-- **People who cannot be brought.** The game tells Mantella with its next request.
-- **No additional load.** Mantella is not asked at intervals, and the messages use a timer that is already there. While nobody wants to talk to the player or is waiting for them, one request stays open, and nothing else is sent.
+**In the add-on**
+
+- **One request for both.** The answer to the open request (see case 1) also has the lists of who waits, with the ID of the place and the line for the journal. An empty ID means that nobody is brought anywhere: the arrow then leads to the person.
+- **`MantellaMeetings.psc`** takes these lists with `TakeStoryPeople()`, and `WaitForStoryPeople()` begins and ends the meetings after each answer. They have no time. Mantella decides when they are over.
+- **What the game answers.** The next request says for each person "brought", "missing", or "at" and the place where they are. Mantella uses it for the message, and for the place if nobody can be brought (`use_answers()`). Whoever is missing is looked for again with every request.
+- **Changes in between.** If a meeting was agreed on or is over, or somebody who waits has died, `TellAboutChange()` makes the game send its request again at once.
+- **The names of the holds** come with the list of places, because the question only gets the places of the story's hold, and a game that is not in English has other names for them.
+- **No additional load.** Nothing is looked at in intervals, and there is no new timer. One request stays open, as in case 1.
+
+**The test in the game** is run 5 of `MantellaMeetTest.psc` (`setpqv MantellaQuest storyTestRun 5`). It takes about a minute and has nine checks. It sends the news itself, so Mantella must not be running. `test_story_meetings.py` plays it first, like the other run.
+
+**The test of a whole story that waits** is `MantellaStoryWaitTest.psc`, together with the command `waiting` of `story_player_ingame.py` (`bat mpw` in the game). Mantella runs, and only the answers of the AI are made up. It takes about four minutes and has fourteen checks in the game and seven in what was sent. The player comes and talks to one of two people, agrees with one of them on a meeting somewhere else, and at last doesn't come, while one of the two travels with the player. `test_story_player_ingame_driver.py` plays it first, with the real scripts and the real web server of Mantella.
 
 ### Tests
 
-With a made-up language model, as for World Stories. In `tests/world_stories`, those for case 1 are in `test_story_player_wants.py` and `test_story_news.py`, those for places in `test_story_places.py`, and those for meetings in `test_story_meetings.py`. The last ones run the real `MantellaMeetings.psc`: `tests/papyrus.py` translates it into Python, and the game around it is made up. Those for case 2 are still to be written:
+With a made-up language model, as for World Stories. In `tests/world_stories`, those for case 1 are in `test_story_player_wants.py` and `test_story_news.py`, those for case 2 in `test_story_waiting.py`, those for places in `test_story_places.py`, and those for meetings in `test_story_meetings.py`. The last ones run the real `MantellaMeetings.psc`: `tests/papyrus.py` translates it into Python, and the game around it is made up. `test_story_waiting_in_game.py` puts this script and World Stories together, and passes the messages between them. `test_story_random_play.py` plays whole games in random order, with older saves, talks, meetings that are missed, and the buttons. This is what they cover:
 
 - **Case 1:** with and without somebody who wants to talk; World Stories or conversation summaries turned off, and an older add-on; after the last step; the next step before they have met, after which somebody still, somebody else or nobody wants to talk; an unknown name, which is dropped; several people from one step and from different stories, of whom only one has talked.
 - **The question before a step:** asked before the second and every later step, and not before the first; not asked after the player did not come, after Go On Without Me, after somebody who was waiting is gone, with the three buttons, and with conversation summaries turned off; asked again after a talk, with nobody waiting and with somebody waiting once more; nothing is written while somebody waits; the request fails; several steps due on one day.
@@ -798,5 +810,5 @@ With a made-up language model, as for World Stories. In `tests/world_stories`, t
 - **Messages:** one, two, three and more people; the same place and different places; one of two people is done; both kinds at once.
 - **Places:** the exact name; other capital letters or no "The"; the same name twice in a hold; a name that is not on the list; no list from the game yet.
 - **Conversations:** one person waiting, several people waiting, and the event with their names, the right reason and the right memory, once per conversation, and not in the summary afterwards, and in the first request in case 1; with the right person, with somebody else from the story, too short, one that this person joined later, and one that is already running.
-- **Changes in between:** the person dies, disappears or becomes a follower; older saves from before, during and after the waiting, also from after the last step but before the waiting; rewinding, writing again, deleting and writing to the end; settings turned off; Mantella closed and started again.
+- **Changes in between:** the person dies, disappears or becomes a follower, also only one of two, and until the days are over; somebody who waits agrees on another meeting, which the player comes to or misses; older saves from before, during and after the waiting, also from after the last step but before the waiting; rewinding, writing again, deleting and writing to the end; settings turned off; Mantella closed and started again.
 - **Prompts** that the player has changed, and answers without the new field.

@@ -24,6 +24,7 @@ bool property microphoneEnabled auto
 bool property useHotkeyToStartMic auto
 float property MantellaEffectResponseTimer auto
 bool property showReminderMessages auto
+bool property hideStoryMessages auto ; Show Story Messages, stored the other way round: on by default, also in saves from before it
 
 int property MantellaStartHotkey auto
 int property MantellaListenerTextHotkey auto
@@ -177,6 +178,8 @@ int property eventTestRun auto ; Set to 1 from the console (setpqv MantellaQuest
 int property talkTestRun auto ; Set to 1 from the console (setpqv MantellaQuest talkTestRun 1) to run the in-game test of the talk settings. See MantellaTalkTest
 int property actionTestRun auto ; Set to 1 from the console (setpqv MantellaQuest actionTestRun 1) to run the in-game test of the NPC actions, 2 to run it with Advanced Actions on, 3 and 4 for other mods' actions (4 with Advanced Actions on). See MantellaActionTest
 int property heardLinesTestRun auto ; Set to 1 from the console (setpqv MantellaQuest heardLinesTestRun 1) to run the in-game test of Vanilla Dialogues. See MantellaHeardLinesTest
+int property storyTestRun auto ; Set to 1 from the console (setpqv MantellaQuest storyTestRun 1) to run the in-game test of the player in World Stories. See MantellaStoryTest. 3 for the test of meetings, MantellaMeetTest
+int property storyTestOnLoad auto ; The run of that test to go on with when this save is loaded. Set in the save the test makes
 int property heardLinesTestOnLoad auto ; The run of that test to go on with when this save is loaded. Set in the saves the test makes
 
 ; The Conversation Wheel while it is open (see MantellaWheel)
@@ -217,6 +220,7 @@ function assignDefaultSettings(int lastVersion, bool isFirstInit = false)
             showShoutCanJoinList = showShoutMessages
         endIf
     EndIf
+    ; Show Story Messages (hideStoryMessages) came after version 25. Stored the other way round, so it needs no default and no new version
     ; Version 24 added NPCs Walk Over to Talk (NPCWalkOverOff). Stored the other way round, so it needs no default here
     If (lastVersion < 23 || isFirstInit)
         vanillaDialogueNearbyOverhear = true
@@ -563,6 +567,18 @@ EndFunction
 ; True when the quest tag check plugin (MantellaQuestChecks.dll) is loaded
 bool Function IsQuestChecksInstalled()
     return SKSE.GetPluginVersion("MantellaQuestChecks") >= 0
+EndFunction
+
+; True when the plugin can find who from World Stories can walk up to the player (MantellaQuestChecks.FindWhoCanCome): version 1.2.0 or newer.
+; SKSE gives a version as one number, 1.2.0 as 0x01020000
+bool Function CanStoryPeopleCome()
+    return SKSE.GetPluginVersion("MantellaQuestChecks") >= 16908288
+EndFunction
+
+; True when the plugin can also find a spot near the player where they don't see somebody appear (MantellaQuestChecks.FindHiddenSpot): version
+; 1.3.0 or newer. So people from further away can come too
+bool Function CanStoryPeopleComeFromAfar()
+    return SKSE.GetPluginVersion("MantellaQuestChecks") >= 16973824
 EndFunction
 
 bool Function IsVoiceClipsInstalled()

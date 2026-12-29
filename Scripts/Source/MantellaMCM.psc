@@ -7,6 +7,7 @@ int property oid_microphoneEnabledToggle auto
 int property oid_useHotkeyToStartMic auto
 int property oid_responsetimeslider auto
 int property oid_showReminderMessages auto
+int property oid_showStoryMessages auto
 
 int property oid_keymapStartAddHotkey auto
 int property oid_keymapPromptHotkey auto
@@ -358,6 +359,8 @@ Event OnOptionHighlight (Int optionID)
 		SetInfoText("Time (in seconds) to enter a text response or start the microphone recording using the 'Open Text Prompt' hotkey if the options above are set accordingly. \nDefault: 180")
 	elseIf optionID == oid_showReminderMessages
 		SetInfoText("Periodically reminds the player it is their turn to speak / input text.")
+	elseIf optionID == oid_showStoryMessages
+		SetInfoText("World Stories: shows a message every ten seconds while somebody in a story wants to talk to you. If this is off, they still come to you.\nDefault: On")
     
     elseIf optionID == oid_keymapStartAddHotkey
 		SetInfoText("Either starts a conversation or adds an NPC to a conversation.")

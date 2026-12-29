@@ -6,7 +6,7 @@ December 25, 2026 · @Yuji
 
 - Later steps, conversations about a story, and loading older saves have not been tried in the game yet.
 - The feature is not in any release yet.
-- Part seven, stories with the player in them, is only a plan.
+- How people from a story come to the player has a document of its own, with what is built and what is still a plan: [world-stories-player-doc.md](world-stories-player-doc.md). It also has the newer prompts.
 
 ## What it does
 
@@ -14,7 +14,7 @@ People in Skyrim want things, make plans, talk to each other, succeed, fail, and
 
 The player discovers these stories by talking to people. The innkeeper of Whiterun may drop a hint about something she overheard. The man she overheard has no idea that she knows. A third person has never heard of the matter at all.
 
-The first version is made of text only. Nobody walks anywhere because of a story, and nothing in the game world changes. A story changes what people remember, what they know, how they feel about each other, and therefore what they say. Part seven describes a plan to change this for steps in which the player takes part.
+The first version is made of text only. Nobody walks anywhere because of a story, and nothing in the game world changes. A story changes what people remember, what they know, how they feel about each other, and therefore what they say. There is a plan to change this for steps in which the player takes part, in [world-stories-player-doc.md](world-stories-player-doc.md).
 
 This happens again and again for as long as the player keeps playing. Mantella starts the stories, moves them forward, ends them and begins new ones without the player having to do anything.
 
@@ -796,202 +796,6 @@ A request can take a minute, and the player does not wait for it.
 
 Before each step, Mantella asks the game about everybody in the story. If somebody dies in between, Mantella learns about it before the next step, or earlier through the quest tags.
 
-## Part seven: stories with the player in them (planned)
-
-Nothing in this part is built yet. Today, the player can change a story by talking to people, but is never there when something happens. This part describes four things that would change this:
-
-1. The prompts say clearly what the player has done, and what nobody may decide for them.
-2. Somebody can agree to meet the player at a place and a time, and is really there.
-3. The player can take part in a step. It is then played as a conversation, at a real place in the game, with the people of the story.
-4. People from a story come to find the player.
-
-All examples continue the story of Idolaf and Jon. The player's character is called Ado.
-
-### What the story may say about the player
-
-**The rule:** the player is part of the story through what they have already said and done. The story never decides what the player does next.
-
-Today, the prompt for the next step says that the player "should not be involved in this step". This can be read in two ways: the player does not appear in the scene, or the player is left out completely, together with what they did. The prompt of the judge does not mention the player at all, so the judge could write them into a scene while it fixes a version. Mantella only leaves out a version that lists the player among the people who take part. It does not notice if the text says "Ado agreed to help".
-
-In the prompt for the next step, this text would replace the old sentence:
-
-> {player_name} does not act or speak in this step, because only the player decides that. What {player_name} has already said or done is part of the story: people remember it, talk about it and act on it. If {player_name} has promised something and nothing shows that it was done, it has not been done yet.
-
-The judge gets the same rule, so that it neither adds the player to a scene nor removes what they did. The prompt for new stories stays as it is, because a story should not begin with the player in it.
-
-### When the player promises to help
-
-The player says to Jon: "I will take care of Idolaf for you." The story does not wait. The promise becomes part of it, and only counts as kept when somebody in the story knows that it was. What happens in the next step depends on what the player has done until then:
-
-| What the player did | What the story knows | What could happen |
-| --- | --- | --- |
-| Talked to Idolaf, and convinced him | Idolaf remembers it | He gives up, and the story may end with this step. |
-| Talked to Idolaf, and it went badly | Idolaf remembers that Jon sent somebody | He is even angrier with Jon. |
-| Killed Idolaf | Idolaf is dead | He is the main person, so the story ends. Jon has to live with it. |
-| Told Jon that it is done, whether it is true or not | Jon remembers what he was told | Jon believes that it is over. If it was a lie, he finds out later. |
-| Nothing yet | Only the promise | Idolaf goes on. Jon may trust the player, become nervous, or do something himself. |
-
-So the best way to help is to talk to the people in the story. What the player does without a conversation, for example stealing a letter, only counts when they tell somebody about it. Deaths and some quests are the exceptions.
-
-**Why the story does not wait for a promise.** If the player forgot it, the story would be stuck forever. A world that goes on without the player is the point of this feature. If one or two days are too short to do something, the player can set a longer time between the steps.
-
-### An action to meet somebody at a place and a time
-
-The player says to Hulda: "Meet me at the Bannered Mare tomorrow at eight." Today, she can agree, but she will not be there on purpose. A new action, **MeetAt**, changes this. It works for everybody the player talks to, with or without a story, and also while World Stories is off.
-
-There already is an action called TravelTo, but it is made for something else:
-
-| | TravelTo today | MeetAt |
-| --- | --- | --- |
-| Where | Only places with a marker on the map | Also buildings, such as an inn or a shop |
-| When | At once, or after the conversation | At the time that was agreed on |
-| How they get there | They walk the whole way | They are put somewhere close that the player cannot see, and walk the last few steps |
-| How many | One destination at a time. A new journey replaces the one before | Several meetings side by side |
-
-**How it works:**
-
-1. The player and somebody else agree on a place and a time. The person uses the action with the place, the day and the hour.
-2. A note in the game confirms it: "Hulda will meet you at the Bannered Mare tomorrow at 8 PM."
-3. The add-on asks the game to wake it at this time. This happens once, so nothing has to be checked all the time.
-4. Hulda is there, and waits for three hours. Then she goes back to her normal day.
-5. If the player comes and talks to her, she knows why they are meeting. If the player does not come, she remembers that they did not.
-
-**What else belongs to it:**
-
-- **Changing or calling off a meeting:** the player tells the person. A new time or place for the same person replaces the old one, and CancelTravel, which already exists, also calls off a meeting.
-- **A place that Mantella does not know, or a time that is already over:** nothing is agreed on. The person is told why, and can ask for another place or time.
-- **A wrong time:** the language model has to turn "tomorrow evening" into a day and an hour. The note shows the player what was understood, so they can correct it right away.
-- **Who does not come:** somebody who is dead, fighting, or part of a scene of a quest.
-- **Older saves:** meetings are saved with the game, so an older save has its own.
-
-**What it needs:** Advanced Actions must be turned on, because the action has to carry a place and a time. Like TravelTo, it is off at the start.
-
-**What it does for stories.** If the person is in a story, the meeting is a promise that Mantella knows for certain, with a place and a time. The step on this day becomes the scene. If no step is due on this day, the next one is moved to it. Steps before that happen as usual, and everybody involved knows about the meeting. The next section explains what a scene is.
-
-### Scenes the player takes part in
-
-If the player says that they will be there for something, the next step waits for them, and they can play it. A step like this is called a **scene** here.
-
-**An example.** Jon has had enough. He tells Ado that he will face Idolaf at the Bannered Mare. Ado answers: "I will be there, and I will stand by you."
-
-1. **The promise is saved.** After the conversation, Jon remembers that Ado wants to be there.
-2. **The step is due on Day 50.** The writer sees the promise, and only writes the beginning: Jon and Brenuin are waiting at the Bannered Mare, and Idolaf comes in. It stops before anything is decided. The judge picks the best of the three versions, as always.
-3. **A message appears in the game:** "Jon Battle-Born is expecting you at the Bannered Mare today."
-4. **The player goes there.** Jon, Idolaf and Brenuin are in the inn.
-5. **The scene begins** when the player talks to one of them. All of them are part of the conversation, and know where they are and what is about to happen. The player can stand by Jon, calm Idolaf down, or betray both of them.
-6. **The writer finishes the step.** After the conversation, it writes how the matter ended on this day, from what was said. The dice still count, but what happened in the conversation counts more. The judge picks a version, and everybody remembers that Ado was there.
-
-**If the player does not come,** the step takes place without them when the day is over, and the people who were waiting remember that Ado broke a promise. The story never gets stuck.
-
-**What the ending of a scene may say about the player:** only what they said and did in the conversation, and nothing else.
-
-#### How Mantella notices the promise
-
-If the promise was made with the action MeetAt, Mantella knows it already, with the place and the time. The rest of this section is about all other promises, for example when Advanced Actions is off, or when no time was named.
-
-Mantella itself does not understand what was said. The writer notices it, in four steps:
-
-1. The conversation is saved as a memory, as always: "Ado promised Jon to be there when he faces Idolaf."
-2. The request for the next step contains everything that the people in the story remember, so the promise is in it.
-3. The answer format contains one more question: has the player clearly said that they will be there for what happens next?
-4. If the answer is no, the writer writes three versions of the whole step, as it does today. If it is yes, it writes three versions of the beginning.
-
-This needs no additional request, because the question is part of one that is sent anyway.
-
-| What could go wrong | What we do about it |
-| --- | --- |
-| The summary of the conversation leaves the promise out | The prompt for summaries gets a new rule: always keep promises, and plans to meet. This also helps in normal conversations. |
-| The writer sees a promise where there is none, for example in "good luck tomorrow" | The question asks for a clear promise. Mantella also ignores a yes if the player has not talked to anybody from the story since the last step. |
-| The conversation had fewer than five messages, so it was not saved | The promise is lost. The player can use the button. |
-
-**The button Join the Next Step,** on the World tab, makes the next step of the selected story wait for the player, whether or not there was a promise.
-
-#### Where a scene takes place
-
-If the place was agreed on with MeetAt, the scene takes place there. Otherwise, the writer picks the place, but does not invent it. It picks one from a list of real places in the hold, which Mantella gets from the game. The game knows every building and where it belongs, including those from mods. So the story and the game always mean the same place.
-
-| Place in the story | Where the people are in the game |
-| --- | --- |
-| A building, such as an inn, a shop, a temple or a keep | Inside, near the entrance |
-| Outside a building | In front of its door |
-| A village, a farm, a cave or a camp | At its spot on the map |
-| A part of a building, such as the back room or the table by the fire | In the right building. The text describes the rest. |
-
-Many homes, and shops at night, are locked. The writer is told to prefer places that everybody can enter. If the door is locked anyway, the people meet in front of it.
-
-#### How the people get there
-
-Mantella can already move people next to somebody, let them walk over to somebody, and add them to a conversation. For a scene, it does this with people who may be somewhere else in the world.
-
-- **Nobody is moved before the player arrives.** If the player never comes, everybody has a normal day.
-- **In a building,** the people are put there during the loading screen, so nobody appears out of nowhere.
-- **Outside,** they are put somewhere close that the player cannot see, and walk the last few steps.
-- **They do not walk the whole way.** From another town, this could take hours in the game, and they could get stuck or be attacked.
-- **Afterwards, they go back to their normal day.** Whoever came from far away is put back as soon as the player cannot see them.
-- **Only scenes, meetings and visits move people.** Nobody would see it in all other steps, and it could disturb quests, shops and daily routines.
-
-Somebody who is fighting, or is part of a scene of a quest, stays where they are. The text then only describes them, or says why they did not come. Nobody who is dead or traveling with the player is part of a story anyway.
-
-#### The limits of a scene
-
-- People talk, but do not act everything out. There is no animation for an arm-wrestling match, for example. A fistfight with the player is already possible with the action Brawl, but not one between two other people.
-- A scene costs about twice as much as a normal step, because its beginning and its end are written separately.
-- If a day in the game has only a few hours left when the scene is announced, the player has little time. They can set a longer time.
-- If conversation summaries are turned off, there are no scenes, because nobody would remember the promise or what happened.
-- If the conversation in the scene is too short to be saved, the scene goes on waiting until its time is over.
-- If the player plays a scene and then loads a save from before it, on the same day, the people still remember it. Conversations already behave like this today.
-
-**What already works today:** the player can talk to Jon and Idolaf before the next step is due, say that the meeting is happening now, and play it in at least five messages. The next step follows from it. What is missing is the announcement, the place, and that everybody is there.
-
-### People who come to find the player
-
-With NPC Initiative, somebody who is nearby and has a real reason to talk already walks up to the player. The reason can come from a story, because people remember their stories. But it only considers people who are close already, ten meters at the start. Nobody crosses a city to look for the player.
-
-**How it would work:**
-
-1. **A step gives somebody a reason.** The writer says who wants to see the player, and why. Mostly, the answer is nobody.
-2. **The player arrives in the town where this person lives.** The add-on already notices when the player enters a new place, so nothing has to be checked all the time.
-3. **The person is put somewhere close that the player cannot see,** for example at the nearest door, and walks up to them.
-4. **They begin the conversation,** and know why they came.
-
-| Reason | Example |
-| --- | --- |
-| A scene is waiting | "Idolaf will be there tonight. You are still coming, are you not?" |
-| The player broke a promise | "I looked for you. You were not there." |
-| They found out what the player did | "You told Idolaf about me." |
-| They need help | "I have heard that you can keep a secret." |
-
-The last reason also solves another problem. Today, the player only learns about a story if they happen to talk to the right person. Like this, a story can come to the player.
-
-**The limits:**
-
-- Only in towns, villages and cities. Never in a dungeon, during a fight, or while the player is talking to somebody.
-- One visitor at most for each arrival, and only once for the same reason. When the next step of the story has happened, an old reason no longer counts.
-- Nobody comes who is dead, fighting, or part of a scene of a quest.
-- It has its own setting, and does not depend on whether NPC Initiative is on.
-
-### The settings for this part
-
-All of them are on the World tab, and only do something while World Stories is on. The exception is Hours Somebody Waits for You: it belongs to MeetAt, so it is next to the settings for actions, and always counts. MeetAt itself is turned on in the list of actions, like every other one.
-
-| Setting | At the start | What it does |
-| --- | --- | --- |
-| Scenes You Can Join | On | If you say that you will be there, the next step waits for you, and you can play it. |
-| Days a Scene Waits for You | 1 | After this many days, the step takes place without you. With 1, it is only the day on which it is announced. |
-| Hours Somebody Waits for You | 3 | How long somebody stays at the place of a meeting. |
-| People Come to Find You | Off, like NPC Initiative | People from a story look for you when you arrive in their town and they have a reason. |
-
-### What has to be tested in the game first
-
-Everything about moving people depends on questions that only the game can answer. A small test add-on answers them before the rest is built:
-
-- Can somebody be brought from a place that the game has not loaded, such as another town?
-- Do they stand in a sensible spot inside a building? The game stores where somebody arrives behind each door, and Mantella would use this spot.
-- Do they stay for the conversation, and for three hours before a meeting, instead of walking off to their daily routine?
-- Does the game wake the add-on at the right time, also after waiting, sleeping or fast travel?
-- Do they go back to their normal day afterwards, also if the player saves, loads or leaves in the middle?
-- Does the list of places from the game contain the right buildings, also those from mods?
-
 ## The prompts
 
 There are three prompts: two for the writer, and one for the judge. They describe what a story needs, but suggest no ideas for it, because a language model tends to copy every idea it is given. Earlier versions have been tried out with complete stories (see "Stage two" in the plan). Words in curly brackets are filled in by Mantella. Headings that begin with ## separate the parts of a prompt.
@@ -1604,17 +1408,9 @@ We build:
 
 This is built, and the first stories have begun in the game. Next, we play. We check above all whether the new questions to the game work, also for people who are far away, whether the game stays as fast as before, and whether the stories survive older saves, sleeping, and long journeys. After this stage, the feature can be released.
 
-### Stage four: the player in the stories
+### After that: the player in the stories
 
-This is planned, and part seven describes it. We build it in this order, and each step is useful without the next one:
-
-1. **The rule about the player** in the prompts for the next step and for the judge, and the rule about promises in the prompt for summaries. This changes only texts.
-2. **A small test add-on** that brings people from far away to a building and back. The player runs it once in the game.
-3. **The action MeetAt:** the list of places, bringing somebody to a building at a certain time, keeping them there, and sending them back. It is useful without any story, and the next two use all of it.
-4. **Scenes:** the question about the promise, the button, the message in the game, bringing several people together, and the end of the step.
-5. **People who come to find the player.**
-
-If the test shows that people cannot be brought from far away, MeetAt only works for people in the same town, and scenes are still possible. They then take place where the main person is, and only with those who are nearby.
+This is planned, and has its own document with the order in which we build it: [world-stories-player-doc.md](world-stories-player-doc.md).
 
 ## Later, not in this first version
 
@@ -1624,7 +1420,7 @@ If the test shows that people cannot be brought from far away, MeetAt only works
 - **Rumors.** People who are not part of a story hear a version of it that is incomplete or wrong.
 - **Visible traces in the game**, such as a letter that the player can find.
 - **People who really move in every step**, and not only in scenes with the player.
-- **Stories about the player.** For example, Nazeem feels insulted by something the player said, and sets out to ruin the player's reputation in Whiterun. This could be the most exciting kind of story, because it is personal. But the language model might claim that the player did something that never happened, and not every player wants to be schemed against. In the first version, the player can only become involved by talking to people. Part seven goes further, but even there, no story is about the player. Later, this could be a setting of its own that is off at first, with stories that build only on conversations that really took place.
+- **Stories about the player.** For example, Nazeem feels insulted by something the player said, and sets out to ruin the player's reputation in Whiterun. This could be the most exciting kind of story, because it is personal. But the language model might claim that the player did something that never happened, and not every player wants to be schemed against. In the first version, the player can only become involved by talking to people. The plan in [world-stories-player-doc.md](world-stories-player-doc.md) goes further, but even there, no story is about the player. Later, this could be a setting of its own that is off at first, with stories that build only on conversations that really took place.
 
 ## Open questions
 
@@ -1673,21 +1469,6 @@ This section describes the code as it was written on December 27, 2026. File nam
 - **The days of the memories.** `shape_day_stamps()` decides which memories show their day, and its settings only keep the newest one at the start. World Stories calls it with `show=True`, `count_days=True` and `latest_only=False`.
 - **Requests that are too long.** `request_event()` drops the oldest lines of the conversation until the request fits. World Stories counts the tokens in the same way, and drops people who are only suggested.
 - **Names that the language model shortens.** If an answer says "Idolaf" instead of "Idolaf Battle-Born", the name is first looked up among the people whose bios were in the request. It counts if exactly one of them has this first name. To find people whom a story mentions, Mantella looks for full names, and for first names that only one person in this hold has.
-
-### The player in a story (planned)
-
-This belongs to part seven, and none of it is written yet.
-
-- **The rule about the player.** `STEP_PROMPT` and `JUDGE_PROMPT` in `src/config/definitions/world_story_prompts.py`. The prompt of the judge has no `{player_name}` yet, so it has to be added to the variables it is allowed to use. The rule about promises belongs to `memory_prompt`.
-- **The action MeetAt.** `data/actions/meet_at.json`, with the people, the place, the day and the hour, and a script of its own next to `MantellaAdvancedAction_TravelTo.psc`. TravelTo has one alias for its destination, so every meeting that runs side by side needs its own alias for the place and a package that keeps somebody there. These have to be added to the esp file. The script saves the meetings, and registers with `RegisterForSingleUpdateGameTime()` only for the next one. It needs a quest script of its own, as `MantellaListenerScript` already uses this event for the daily message. The place is a name from the list of places. When the time is over, the add-on tells Mantella whether the player came, and Mantella writes the memory. No setting of World Stories is read.
-- **The question about the promise.** Two new fields in `STEP_FORMAT` (`src/world_stories/story_texts.py`), next to `versions`: whether the player will be there, and the place. They are in the answer format and not in the prompt, so an edited prompt cannot break them. `StoryChecker` rejects a beginning without a place from the list. Mantella only accepts a yes if somebody from the story has talked with the player since the last step.
-- **A scene is a step with a state of its own.** A step can already wait for its day (`Story.waiting_steps()`). A scene waits for the player, and has no memories until it is finished. It ends after the conversation, where the rest of a check already runs today (`WorldStories.conversation_ended()`), or in the first daily check after its last day. Going back to an older save, rewinding and deleting treat it like any other step.
-- **The scene in the conversation.** Its text goes into the prompt of the conversation when somebody from the scene is in it. It must not be part of the memories, or it would be remembered twice.
-- **The list of places.** MantellaQuestChecks reads the buildings from the game: `TESDataHandler::interiorCells`, and the place each one belongs to. The spot inside is where the door from outside leads, `ExtraTeleport` of the door. For villages, farms and caves, `MantellaLocationUtils.psc` already knows the markers on the map. The list is asked for once for each hold, and names are in the language of the game.
-- **Moving people.** `MoveTo()` as in `MantellaAdvancedAction_Teleport.psc`, and `WalkOver()` in `MantellaAdvancedAction_MoveTo.psc` for the last steps. The trigger is an event that already exists in `MantellaListenerScript.psc`, `OnLocationChange` or the end of a loading screen. Who was moved, and from where, is saved with the game, so they can be put back after loading.
-- **People who come to find the player.** One message when the player arrives in a town, and the reply names the visitor and the reason, or nobody. The conversation then starts like one from NPC Initiative (`KEY_STARTCONVERSATION_NPCINITIATIVE`), with the reason in its prompt. No switch of NPC Initiative is read.
-- **No additional load for the game.** Nothing is checked at intervals, and no message is sent while there is no scene and no visitor, apart from the one on arriving in a town while the setting is on.
-- **Tests,** as for the other stages, with a made-up language model: a meeting that is kept, missed, moved or called off, with an unknown place or a time that is over; a meeting with somebody from a story, before, on and after the day of the next step; a promise that is kept, broken, or not clear; a scene that ends through a conversation, through the end of the day, and through an older save; people who cannot come; and that nothing about the player is in a step they did not take part in.
 
 ### Files that are saved
 

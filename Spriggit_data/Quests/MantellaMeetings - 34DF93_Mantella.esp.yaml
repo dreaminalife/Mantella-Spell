@@ -1,0 +1,787 @@
+FormKey: 34DF93:Mantella.esp
+EditorID: MantellaMeetings
+VirtualMachineAdapter:
+  Scripts:
+  - Name: MantellaMeetings
+    Properties:
+    - MutagenObjectType: ScriptObjectProperty
+      Name: conversation
+      Object: 03D41A:Mantella.esp
+    - MutagenObjectType: ScriptObjectProperty
+      Name: EventInterface
+      Object: 03D41A:Mantella.esp
+    - MutagenObjectType: ScriptObjectProperty
+      Name: mConsts
+      Object: 03D41A:Mantella.esp
+    - MutagenObjectType: ScriptObjectProperty
+      Name: PlayerRef
+      Object: 000014:Skyrim.esm
+  FileName: ''
+Name:
+  TargetLanguage: English
+  Value: Mantella Meetings
+Flags:
+- StartGameEnabled
+- 0x10
+- RunOnce
+Priority: 80
+Type: Misc
+Objectives:
+- Index: 10
+  Flags: []
+  DisplayText:
+    TargetLanguage: English
+    Value: Meet somebody
+  Targets:
+  - AliasID: 25
+- Index: 11
+  Flags: []
+  DisplayText:
+    TargetLanguage: English
+    Value: Meet somebody
+  Targets:
+  - AliasID: 26
+- Index: 12
+  Flags: []
+  DisplayText:
+    TargetLanguage: English
+    Value: Meet somebody
+  Targets:
+  - AliasID: 27
+- Index: 13
+  Flags: []
+  DisplayText:
+    TargetLanguage: English
+    Value: Meet somebody
+  Targets:
+  - AliasID: 28
+- Index: 14
+  Flags: []
+  DisplayText:
+    TargetLanguage: English
+    Value: Meet somebody
+  Targets:
+  - AliasID: 29
+- Index: 15
+  Flags: []
+  DisplayText:
+    TargetLanguage: English
+    Value: Meet somebody
+  Targets:
+  - AliasID: 30
+- Index: 16
+  Flags: []
+  DisplayText:
+    TargetLanguage: English
+    Value: Meet somebody
+  Targets:
+  - AliasID: 31
+- Index: 17
+  Flags: []
+  DisplayText:
+    TargetLanguage: English
+    Value: Meet somebody
+  Targets:
+  - AliasID: 32
+- Index: 18
+  Flags: []
+  DisplayText:
+    TargetLanguage: English
+    Value: Meet somebody
+  Targets:
+  - AliasID: 33
+- Index: 19
+  Flags: []
+  DisplayText:
+    TargetLanguage: English
+    Value: Meet somebody
+  Targets:
+  - AliasID: 34
+- Index: 20
+  Flags: []
+  DisplayText:
+    TargetLanguage: English
+    Value: Meet somebody
+  Targets:
+  - AliasID: 35
+- Index: 21
+  Flags: []
+  DisplayText:
+    TargetLanguage: English
+    Value: Meet somebody
+  Targets:
+  - AliasID: 36
+NextAliasID: 37
+Aliases:
+- ID: 1
+  Name: Person1
+  Flags:
+  - Optional
+  - MatchingRefInLoadedArea
+  - StoresText
+  - AllowReserved
+  Conditions:
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+    ComparisonValue: 1
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+  PackageData:
+  - 34DF94:Mantella.esp
+  VoiceTypes: Null
+- ID: 2
+  Name: Person2
+  Flags:
+  - Optional
+  - MatchingRefInLoadedArea
+  - StoresText
+  - AllowReserved
+  Conditions:
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+    ComparisonValue: 1
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+  PackageData:
+  - 34DF95:Mantella.esp
+  VoiceTypes: Null
+- ID: 3
+  Name: Person3
+  Flags:
+  - Optional
+  - MatchingRefInLoadedArea
+  - StoresText
+  - AllowReserved
+  Conditions:
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+    ComparisonValue: 1
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+  PackageData:
+  - 34DF96:Mantella.esp
+  VoiceTypes: Null
+- ID: 4
+  Name: Person4
+  Flags:
+  - Optional
+  - MatchingRefInLoadedArea
+  - StoresText
+  - AllowReserved
+  Conditions:
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+    ComparisonValue: 1
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+  PackageData:
+  - 34DF97:Mantella.esp
+  VoiceTypes: Null
+- ID: 5
+  Name: Person5
+  Flags:
+  - Optional
+  - MatchingRefInLoadedArea
+  - StoresText
+  - AllowReserved
+  Conditions:
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+    ComparisonValue: 1
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+  PackageData:
+  - 34DF98:Mantella.esp
+  VoiceTypes: Null
+- ID: 6
+  Name: Person6
+  Flags:
+  - Optional
+  - MatchingRefInLoadedArea
+  - StoresText
+  - AllowReserved
+  Conditions:
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+    ComparisonValue: 1
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+  PackageData:
+  - 34DF99:Mantella.esp
+  VoiceTypes: Null
+- ID: 7
+  Name: Person7
+  Flags:
+  - Optional
+  - MatchingRefInLoadedArea
+  - StoresText
+  - AllowReserved
+  Conditions:
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+    ComparisonValue: 1
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+  PackageData:
+  - 34DF9A:Mantella.esp
+  VoiceTypes: Null
+- ID: 8
+  Name: Person8
+  Flags:
+  - Optional
+  - MatchingRefInLoadedArea
+  - StoresText
+  - AllowReserved
+  Conditions:
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+    ComparisonValue: 1
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+  PackageData:
+  - 34DF9B:Mantella.esp
+  VoiceTypes: Null
+- ID: 9
+  Name: Person9
+  Flags:
+  - Optional
+  - MatchingRefInLoadedArea
+  - StoresText
+  - AllowReserved
+  Conditions:
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+    ComparisonValue: 1
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+  PackageData:
+  - 34DF9C:Mantella.esp
+  VoiceTypes: Null
+- ID: 10
+  Name: Person10
+  Flags:
+  - Optional
+  - MatchingRefInLoadedArea
+  - StoresText
+  - AllowReserved
+  Conditions:
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+    ComparisonValue: 1
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+  PackageData:
+  - 34DF9D:Mantella.esp
+  VoiceTypes: Null
+- ID: 11
+  Name: Person11
+  Flags:
+  - Optional
+  - MatchingRefInLoadedArea
+  - StoresText
+  - AllowReserved
+  Conditions:
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+    ComparisonValue: 1
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+  PackageData:
+  - 34DF9E:Mantella.esp
+  VoiceTypes: Null
+- ID: 12
+  Name: Person12
+  Flags:
+  - Optional
+  - MatchingRefInLoadedArea
+  - StoresText
+  - AllowReserved
+  Conditions:
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+    ComparisonValue: 1
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+  PackageData:
+  - 34DF9F:Mantella.esp
+  VoiceTypes: Null
+- ID: 13
+  Name: Marker1
+  Flags:
+  - Optional
+  - MatchingRefInLoadedArea
+  - StoresText
+  - AllowReserved
+  Conditions:
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+    ComparisonValue: 1
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+  VoiceTypes: Null
+- ID: 14
+  Name: Marker2
+  Flags:
+  - Optional
+  - MatchingRefInLoadedArea
+  - StoresText
+  - AllowReserved
+  Conditions:
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+    ComparisonValue: 1
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+  VoiceTypes: Null
+- ID: 15
+  Name: Marker3
+  Flags:
+  - Optional
+  - MatchingRefInLoadedArea
+  - StoresText
+  - AllowReserved
+  Conditions:
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+    ComparisonValue: 1
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+  VoiceTypes: Null
+- ID: 16
+  Name: Marker4
+  Flags:
+  - Optional
+  - MatchingRefInLoadedArea
+  - StoresText
+  - AllowReserved
+  Conditions:
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+    ComparisonValue: 1
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+  VoiceTypes: Null
+- ID: 17
+  Name: Marker5
+  Flags:
+  - Optional
+  - MatchingRefInLoadedArea
+  - StoresText
+  - AllowReserved
+  Conditions:
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+    ComparisonValue: 1
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+  VoiceTypes: Null
+- ID: 18
+  Name: Marker6
+  Flags:
+  - Optional
+  - MatchingRefInLoadedArea
+  - StoresText
+  - AllowReserved
+  Conditions:
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+    ComparisonValue: 1
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+  VoiceTypes: Null
+- ID: 19
+  Name: Marker7
+  Flags:
+  - Optional
+  - MatchingRefInLoadedArea
+  - StoresText
+  - AllowReserved
+  Conditions:
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+    ComparisonValue: 1
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+  VoiceTypes: Null
+- ID: 20
+  Name: Marker8
+  Flags:
+  - Optional
+  - MatchingRefInLoadedArea
+  - StoresText
+  - AllowReserved
+  Conditions:
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+    ComparisonValue: 1
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+  VoiceTypes: Null
+- ID: 21
+  Name: Marker9
+  Flags:
+  - Optional
+  - MatchingRefInLoadedArea
+  - StoresText
+  - AllowReserved
+  Conditions:
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+    ComparisonValue: 1
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+  VoiceTypes: Null
+- ID: 22
+  Name: Marker10
+  Flags:
+  - Optional
+  - MatchingRefInLoadedArea
+  - StoresText
+  - AllowReserved
+  Conditions:
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+    ComparisonValue: 1
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+  VoiceTypes: Null
+- ID: 23
+  Name: Marker11
+  Flags:
+  - Optional
+  - MatchingRefInLoadedArea
+  - StoresText
+  - AllowReserved
+  Conditions:
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+    ComparisonValue: 1
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+  VoiceTypes: Null
+- ID: 24
+  Name: Marker12
+  Flags:
+  - Optional
+  - MatchingRefInLoadedArea
+  - StoresText
+  - AllowReserved
+  Conditions:
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+    ComparisonValue: 1
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+  VoiceTypes: Null
+- ID: 25
+  Name: Door1
+  Flags:
+  - Optional
+  - MatchingRefInLoadedArea
+  - StoresText
+  - AllowReserved
+  Conditions:
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+    ComparisonValue: 1
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+  VoiceTypes: Null
+- ID: 26
+  Name: Door2
+  Flags:
+  - Optional
+  - MatchingRefInLoadedArea
+  - StoresText
+  - AllowReserved
+  Conditions:
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+    ComparisonValue: 1
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+  VoiceTypes: Null
+- ID: 27
+  Name: Door3
+  Flags:
+  - Optional
+  - MatchingRefInLoadedArea
+  - StoresText
+  - AllowReserved
+  Conditions:
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+    ComparisonValue: 1
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+  VoiceTypes: Null
+- ID: 28
+  Name: Door4
+  Flags:
+  - Optional
+  - MatchingRefInLoadedArea
+  - StoresText
+  - AllowReserved
+  Conditions:
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+    ComparisonValue: 1
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+  VoiceTypes: Null
+- ID: 29
+  Name: Door5
+  Flags:
+  - Optional
+  - MatchingRefInLoadedArea
+  - StoresText
+  - AllowReserved
+  Conditions:
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+    ComparisonValue: 1
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+  VoiceTypes: Null
+- ID: 30
+  Name: Door6
+  Flags:
+  - Optional
+  - MatchingRefInLoadedArea
+  - StoresText
+  - AllowReserved
+  Conditions:
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+    ComparisonValue: 1
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+  VoiceTypes: Null
+- ID: 31
+  Name: Door7
+  Flags:
+  - Optional
+  - MatchingRefInLoadedArea
+  - StoresText
+  - AllowReserved
+  Conditions:
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+    ComparisonValue: 1
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+  VoiceTypes: Null
+- ID: 32
+  Name: Door8
+  Flags:
+  - Optional
+  - MatchingRefInLoadedArea
+  - StoresText
+  - AllowReserved
+  Conditions:
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+    ComparisonValue: 1
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+  VoiceTypes: Null
+- ID: 33
+  Name: Door9
+  Flags:
+  - Optional
+  - MatchingRefInLoadedArea
+  - StoresText
+  - AllowReserved
+  Conditions:
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+    ComparisonValue: 1
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+  VoiceTypes: Null
+- ID: 34
+  Name: Door10
+  Flags:
+  - Optional
+  - MatchingRefInLoadedArea
+  - StoresText
+  - AllowReserved
+  Conditions:
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+    ComparisonValue: 1
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+  VoiceTypes: Null
+- ID: 35
+  Name: Door11
+  Flags:
+  - Optional
+  - MatchingRefInLoadedArea
+  - StoresText
+  - AllowReserved
+  Conditions:
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+    ComparisonValue: 1
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+  VoiceTypes: Null
+- ID: 36
+  Name: Door12
+  Flags:
+  - Optional
+  - MatchingRefInLoadedArea
+  - StoresText
+  - AllowReserved
+  Conditions:
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+    ComparisonValue: 1
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: GetIsIDConditionData
+      Object: 000007:Skyrim.esm
+  VoiceTypes: Null

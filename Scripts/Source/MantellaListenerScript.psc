@@ -90,10 +90,16 @@ Event OnPlayerLoadGame()
     RegisterForModEvent("Mantella_TalkTest", "OnTalkTest")
     RegisterForModEvent("Mantella_ActionTest", "OnActionTest")
     RegisterForModEvent("Mantella_HeardLinesTest", "OnHeardLinesTest")
+    RegisterForModEvent("Mantella_StoryTest", "OnStoryTest")
     if repository.heardLinesTestOnLoad != 0 ; A save the in-game test of Vanilla Dialogues made: it goes on with its next run
         float heardLinesRun = repository.heardLinesTestOnLoad as float
         repository.heardLinesTestOnLoad = 0
         SendModEvent("Mantella_HeardLinesTest", "", heardLinesRun)
+    endIf
+    if repository.storyTestOnLoad != 0 ; A save the in-game test of the player in World Stories made: it goes on with its next run
+        float storyRun = repository.storyTestOnLoad as float
+        repository.storyTestOnLoad = 0
+        SendModEvent("Mantella_StoryTest", "", storyRun)
     endIf
     RegisterForModEvent(NPC_EVENT_BUILD_EVENT(), "OnNpcEventBuild")
     RegisterForModEvent(MantellaConversation.ROOM_SCAN_EVENT(), "OnRoomScan")
@@ -114,7 +120,12 @@ Event OnPlayerLoadGame()
     _lastRadiantAttemptTime = _lastInitiativeCheckTime
     RegisterForSingleUpdate(tickSeconds)
     RememberHold(PlayerRef.GetCurrentLocation())
+    ForgetStoryNews()
     SendWorldStoriesDay(isWithoutConversation)
+    MantellaMeetings meetings = MantellaMeetings.Get()
+    if meetings
+        meetings.OnGameLoaded()
+    endIf
 EndEvent
 
 ; Once per load, while the old Mantella Vanilla Dialogue plugin is still installed: Mantella now does its job
@@ -222,11 +233,27 @@ Function SendWorldStoriesDay(bool isWithoutConversation = false)
     endIf
     SKSE_HTTP.setInt(handle, consts.KEY_WORLDSTORIES_HOLD, holdId)
     SKSE_HTTP.setBool(handle, consts.KEY_WORLDSTORIES_NOCONVERSATION, isWithoutConversation)
+    SKSE_HTTP.setBool(handle, consts.KEY_WORLDSTORIES_CANCOME, repository.CanStoryPeopleCome())
+    SKSE_HTTP.setBool(handle, consts.KEY_WORLDSTORIES_CANMEET, MantellaMeetings.CanMeet())
     SKSE_HTTP.sendLocalhostHttpRequest(handle, repository.HttpPort, consts.HTTP_ROUTE_MAIN)
 EndFunction
 
-; The reply to the daily message, or to the answers before: MantellaSoftware asks about people, for the quest checks, or for nothing
+; The reply to the daily message, or to the answers before: MantellaSoftware asks about people, for the quest checks, or for nothing. It
+; can also ask for the request for news, which has a reply of its own, and for the list of places. The reply to a question about one place comes here too
 Function AnswerWorldStories(int questions, MantellaConstants consts)
+    if SKSE_HTTP.hasKey(questions, consts.KEY_WORLDSTORIES_NEWSNUMBER)
+        TakeStoryNews(questions, consts)
+        return
+    elseIf SKSE_HTTP.hasKey(questions, consts.KEY_WORLDSTORIES_PLACENUMBER)
+        MantellaMeetings.Get().TakePlace(questions)
+        return
+    endIf
+    if SKSE_HTTP.getBool(questions, consts.KEY_WORLDSTORIES_ASKNEWS, false)
+        AskForStoryNews(consts)
+    endIf
+    if SKSE_HTTP.getBool(questions, consts.KEY_WORLDSTORIES_ASKPLACES, false)
+        MantellaMeetings.Get().SendPlaces()
+    endIf
     bool wantsQuests = SKSE_HTTP.getBool(questions, consts.KEY_WORLDSTORIES_ASKQUESTS, false)
     bool wantsPeople = SKSE_HTTP.hasKey(questions, consts.KEY_WORLDSTORIES_NAMES)
     if !wantsQuests && !wantsPeople
@@ -255,6 +282,304 @@ Function AnswerWorldStories(int questions, MantellaConstants consts)
         endIf
     endIf
     SKSE_HTTP.sendLocalhostHttpRequest(handle, repository.HttpPort, consts.HTTP_ROUTE_MAIN)
+EndFunction
+
+; People in the stories who want to talk to the player. MantellaSoftware knows who they are. The game only shows its messages, and lets the
+; people walk up to the player in the town they live in
+
+string[] _storyMessages ; Finished texts, shown in turns
+int _nextStoryMessage = 0
+bool _isStoryMessageDue = true ; Every second tick, so every ten seconds
+string[] _storyNames ; Who wants to talk to the player, who has waited longest first. The three arrays are parallel
+string[] _storyBaseIds
+string[] _storyRefIds
+int _storyNewsNumber = 0 ; Of the last request for news. Replies to earlier ones, also from before a save was loaded, are ignored
+string _storyNewsId = "" ; The news the game has, so MantellaSoftware only answers once there is something else
+float _storyVisitDueAt = 0.0 ; When to look whether one of them can come, in real time. 0 for never. Looked for only once per arrival
+float _storyVisitAt = -100.0 ; When somebody came last, in real time
+Form[] _storyVisitors ; Who came to the player or talked to them on _storyVisitDay: each comes at most once a day
+int _storyVisitDay = -1
+ObjectReference _storyMarker ; Where somebody from further away is put, before they walk up
+; For the in-game test (MantellaStoryTest)
+string _lastStoryVisit = "" ; Who came last, or why nobody did
+int _storyMessagesShown = 0
+
+; Up to this distance people walk up to the player from where they are, in meters. Whoever is further away, or in a building, is put near the
+; player first
+float Function STORY_VISIT_DISTANCE() global
+    return 30.0
+EndFunction
+
+; A save was loaded: MantellaSoftware sends again what belongs to this save
+Function ForgetStoryNews()
+    _storyMessages = _noCheckStrings
+    _storyNames = _noCheckStrings
+    _storyBaseIds = _noCheckStrings
+    _storyRefIds = _noCheckStrings
+    _storyNewsId = ""
+    _storyNewsNumber = Utility.RandomInt(1, 1000000000)
+    _storyVisitDueAt = 0.0
+    _storyVisitAt = -100.0 ; Real time starts from 0 on every game launch
+EndFunction
+
+; MantellaSoftware keeps this request until there is something new for the game, however long that takes. So nothing is asked at intervals.
+; A newer request takes the place of the one before
+Function AskForStoryNews(MantellaConstants consts)
+    _storyNewsNumber += 1
+    int handle = SKSE_HTTP.createDictionary()
+    SKSE_HTTP.setString(handle, consts.KEY_REQUESTTYPE, consts.KEY_REQUESTTYPE_WORLDSTORIES_NEWS)
+    SKSE_HTTP.setString(handle, consts.KEY_STARTCONVERSATION_WORLDID, PlayerRef.GetDisplayName() + repository.worldID)
+    SKSE_HTTP.setInt(handle, consts.KEY_WORLDSTORIES_NEWSNUMBER, _storyNewsNumber)
+    SKSE_HTTP.setString(handle, consts.KEY_WORLDSTORIES_NEWSID, _storyNewsId)
+    SKSE_HTTP.sendLocalhostHttpRequest(handle, repository.HttpPort, consts.HTTP_ROUTE_MAIN)
+EndFunction
+
+Function TakeStoryNews(int news, MantellaConstants consts)
+    if SKSE_HTTP.getInt(news, consts.KEY_WORLDSTORIES_NEWSNUMBER, 0) != _storyNewsNumber
+        return
+    endIf
+    string[] namesBefore = _storyNames
+    string[] messages
+    string[] names
+    string[] baseIds
+    string[] refIds
+    if SKSE_HTTP.hasKey(news, consts.KEY_WORLDSTORIES_MESSAGES)
+        messages = SKSE_HTTP.getStringArray(news, consts.KEY_WORLDSTORIES_MESSAGES)
+    endIf
+    if SKSE_HTTP.hasKey(news, consts.KEY_WORLDSTORIES_NAMES)
+        names = SKSE_HTTP.getStringArray(news, consts.KEY_WORLDSTORIES_NAMES)
+        baseIds = SKSE_HTTP.getStringArray(news, consts.KEY_WORLDSTORIES_BASEIDS)
+        refIds = SKSE_HTTP.getStringArray(news, consts.KEY_WORLDSTORIES_REFIDS)
+    endIf
+    _storyNewsId = SKSE_HTTP.getString(news, consts.KEY_WORLDSTORIES_NEWSID, "")
+    _storyMessages = messages
+    _isStoryMessageDue = true
+    _storyNames = names
+    _storyBaseIds = baseIds
+    _storyRefIds = refIds
+    if IsSomebodyNew(names, namesBefore) ; The player may be in their town already. Not after somebody was only taken off the list
+        _storyVisitDueAt = Utility.GetCurrentRealTime()
+    endIf
+    if SKSE_HTTP.getBool(news, consts.KEY_WORLDSTORIES_ASKNEWS, false)
+        AskForStoryNews(consts)
+    endIf
+EndFunction
+
+bool Function IsSomebodyNew(string[] names, string[] namesBefore)
+    int i = 0
+    while names && i < names.Length
+        if !namesBefore || namesBefore.Find(names[i]) < 0
+            return true
+        endIf
+        i += 1
+    endWhile
+    return false
+EndFunction
+
+bool Function DoesSomebodyWantToCome()
+    return HowManyWantToCome() > 0
+EndFunction
+
+int Function HowManyWantToCome()
+    if !_storyNames
+        return 0
+    endIf
+    return _storyNames.Length
+EndFunction
+
+string Function FirstStoryMessage()
+    if !_storyMessages || _storyMessages.Length == 0
+        return ""
+    endIf
+    return _storyMessages[0]
+EndFunction
+
+int Function StoryMessagesShown()
+    return _storyMessagesShown
+EndFunction
+
+string Function LastStoryVisit()
+    return _lastStoryVisit
+EndFunction
+
+; Run on every tick. Shows the next message on every second one. Not during a conversation, whose own messages are in the same corner, or
+; in a fight
+Function ShowStoryMessage()
+    if !_storyMessages || _storyMessages.Length == 0
+        return
+    elseIf !_isStoryMessageDue
+        _isStoryMessageDue = true
+        return
+    elseIf repository.hideStoryMessages || conversation.IsRunning() || PlayerRef.IsInCombat()
+        return
+    endIf
+    _isStoryMessageDue = false
+    if _nextStoryMessage >= _storyMessages.Length
+        _nextStoryMessage = 0
+    endIf
+    Debug.Notification(_storyMessages[_nextStoryMessage])
+    _nextStoryMessage += 1
+    _storyMessagesShown += 1
+EndFunction
+
+Function StartStoryVisitDay()
+    int day = Math.Floor(Utility.GetCurrentGameTime())
+    if day != _storyVisitDay || !_storyVisitors
+        _storyVisitDay = day
+        _storyVisitors = Utility.CreateFormArray(0)
+    endIf
+EndFunction
+
+Function RememberStoryVisitor(Form person)
+    if _storyVisitors.Find(person) < 0
+        _storyVisitors = Utility.ResizeFormArray(_storyVisitors, _storyVisitors.Length + 1)
+        int last = _storyVisitors.Length - 1
+        _storyVisitors[last] = person
+    endIf
+EndFunction
+
+; Run on every tick of a conversation with the player. Whoever is in it talks to them now, so they don't come once it is over, while
+; MantellaSoftware still saves it. One call to the game, and none while nobody wants to talk to the player
+Function RememberWhoTalksToPlayer()
+    if !DoesSomebodyWantToCome()
+        return
+    endIf
+    StartStoryVisitDay()
+    Form[] people = conversation.Participants.ToArray()
+    int i = 0
+    while people && i < people.Length
+        if people[i]
+            RememberStoryVisitor(people[i])
+        endIf
+        i += 1
+    endWhile
+EndFunction
+
+; Somebody from a story walks up to the player and starts a conversation, if one of them is around in the town they live in and free to
+; talk. Returns true if somebody comes. Waits while the player can't be approached, such as while sneaking: then the next tick tries again
+bool Function TryStoryVisit()
+    if _isSendingCheck ; Not at the same time as a check of NPC Initiative or NPC Events. The next tick tries again
+        return false
+    endIf
+    _isSendingCheck = true
+    bool isComing = StartStoryVisit()
+    _isSendingCheck = false
+    return isComing
+EndFunction
+
+bool Function StartStoryVisit()
+    if !DoesSomebodyWantToCome()
+        _storyVisitDueAt = 0.0
+        return false
+    elseIf !CanPlayerBeApproached()
+        return false
+    endIf
+    _storyVisitDueAt = 0.0
+    if _isTimingOn
+        ClearTimings() ; Steps from before aren't about this start
+    endIf
+    float startedAt = TimingNow()
+    _lastStoryVisit = "nobody is around"
+    float distance = ConvertMeterToGameUnits(STORY_VISIT_DISTANCE())
+    if repository.CanStoryPeopleComeFromAfar()
+        distance = 0.0 ; Everybody from the town the player is in
+    endIf
+    Actor[] people = MantellaQuestChecks.FindWhoCanCome(_storyNames, _storyBaseIds, _storyRefIds, repository.giafac_Following, distance)
+    if !people || people.Length == 0
+        return false
+    endIf
+    StartStoryVisitDay()
+    string[] reasons = MantellaActorChecks.UnavailableReasons(people)
+    Actor visitor = None
+    int i = 0
+    while i < people.Length && !visitor
+        if _storyVisitors.Find(people[i]) >= 0
+            _lastStoryVisit = "came today already"
+        elseIf reasons[i] != ""
+            _lastStoryVisit = reasons[i]
+        else
+            visitor = people[i]
+        endIf
+        i += 1
+    endWhile
+    if !visitor || !CanPlayerBeApproached()
+        return false
+    endIf
+    if distance == 0.0 && (!visitor.Is3DLoaded() || PlayerRef.GetDistance(visitor) > ConvertMeterToGameUnits(STORY_VISIT_DISTANCE())) && !PutNearPlayer(visitor)
+        _lastStoryVisit = "no spot to come from"
+        return false
+    endIf
+    RememberStoryVisitor(visitor)
+    _storyVisitAt = Utility.GetCurrentRealTime()
+    _lastStoryVisit = visitor.GetDisplayName()
+    StartApproach(visitor, _noRoomForms, _noRoomInts, true, startedAt, MsSince(startedAt))
+    return true
+EndFunction
+
+; Puts somebody from the other end of the town where the player doesn't see them appear. False if there is no such spot
+bool Function PutNearPlayer(Actor person)
+    float[] spot = MantellaQuestChecks.FindHiddenSpot()
+    if !spot || spot.Length < 4
+        return false
+    endIf
+    if !_storyMarker
+        _storyMarker = PlayerRef.PlaceAtMe(Game.GetFormFromFile(0x00000034, "Skyrim.esm"), 1, true) ; XMarkerHeading
+    endIf
+    MantellaMeetings.MoveMarker(_storyMarker, PlayerRef, spot, 0)
+    person.MoveTo(_storyMarker)
+    int tries = 0
+    while !person.Is3DLoaded() && tries < 30
+        Utility.Wait(0.1)
+        tries += 1
+    endWhile
+    return person.Is3DLoaded()
+EndFunction
+
+; The NPC walks up to the player and starts a conversation: picked by NPC Initiative, or because of their story (isFromStory).
+; builtActors, builtHandles: the actor settings that are built already, so the start doesn't build them again
+; startedAt, checkMs: for the Timings log
+Function StartApproach(Actor npc, Form[] builtActors, int[] builtHandles, bool isFromStory, float startedAt, int checkMs)
+    Actor[] actors = new Actor[2]
+    actors[0] = PlayerRef
+    actors[1] = npc
+    float questStartedAt = TimingNow()
+    conversation.Start()
+    conversation.SetNpcInitiative()
+    if isFromStory
+        conversation.SetStoryVisit()
+    endIf
+    conversation.SetNpcInitiativeBuilt(builtActors, builtHandles)
+    if _isTimingOn ; Kept for the start request: StartConversation keeps the steps of NPC Initiative's answer
+        if isFromStory
+            AddTiming("Somebody from a story comes: getting ready to start", MsSince(startedAt))
+        else
+            AddTiming("NPC Initiative's answer: getting ready to start", MsSince(startedAt))
+        endIf
+        AddTiming("- checking whether they can still approach", checkMs)
+        AddTiming("- starting the conversation quest", MsSince(questStartedAt))
+    endIf
+    conversation.StartConversation(actors)
+EndFunction
+
+; The player has arrived somewhere. Somebody who wants to talk to them because of a story comes first, and then NPC Initiative looks.
+; Asks and sends nothing if neither is wanted. One arrival can run this twice, for the location and for the loading screen
+Function LookWhoComesOnArrival()
+    float settleDelay = repository.npcInitiativeSettleDelay
+    bool canStoryPersonCome = DoesSomebodyWantToCome() && Utility.GetCurrentRealTime() - _storyVisitAt >= 20.0 ; Else somebody has just come
+    if canStoryPersonCome ; Also during a conversation: then they come once it is over
+        _storyVisitDueAt = Utility.GetCurrentRealTime() + settleDelay
+    endIf
+    bool canInitiative = repository.npcInitiativeEnabled && repository.npcInitiativeOnLocationChange
+    if (!canStoryPersonCome && !canInitiative) || conversation.IsRunning()
+        return
+    endIf
+    Utility.Wait(settleDelay) ; Lets the NPCs of the new place load
+    if canStoryPersonCome && _storyVisitDueAt > 0.0 && TryStoryVisit()
+        return
+    endIf
+    if canInitiative
+        TryNpcInitiative()
+    endIf
 EndFunction
 
 ; Remembers the hold a place belongs to. Keeps the one before for a place that belongs to none, and in open country (None)
@@ -337,10 +662,17 @@ event OnUpdate()
         repository.heardLinesTestRun = 0
         SendModEvent("Mantella_HeardLinesTest", "", heardLinesRun)
     endIf
+    if repository.storyTestRun != 0 ; Set from the console by the in-game test of the player in World Stories
+        float storyRun = repository.storyTestRun as float
+        repository.storyTestRun = 0
+        SendModEvent("Mantella_StoryTest", "", storyRun)
+    endIf
+    ShowStoryMessage()
     float now = Utility.GetCurrentRealTime()
     if conversation.IsRunning()
         if conversation.IsPlayerInConversation()
             _lastPlayerConversationTime = now
+            RememberWhoTalksToPlayer()
         endIf
         if conversation.IsNpcEvent() && !conversation.IsEnding() ; Saving the memories can take longer than a tick
             MonitorNpcEvent()
@@ -351,6 +683,8 @@ event OnUpdate()
         if !conversation.IsEnding()
             conversation.RefreshStaleActors() ; Who was kept, not built again, by the last join or leave
         endIf
+    elseIf _storyVisitDueAt > 0.0 && now >= _storyVisitDueAt && TryStoryVisit()
+        ; Somebody who wants to talk to the player because of a story
     elseIf IsCheckPending(now)
         ; The check's result may start a conversation
     elseIf repository.npcInitiativeEnabled && repository.npcInitiativeIdleMinutes > 0 && now - _lastPlayerConversationTime >= repository.npcInitiativeIdleMinutes * 60 && TryNpcInitiative()
@@ -496,15 +830,12 @@ Event OnLocationChange(Location akOldLoc, Location akNewLoc)
         AddIngameEventToConversation("The location is now " + _location)
     endIf
     RememberHold(akNewLoc)
-    if repository.npcInitiativeEnabled && repository.npcInitiativeOnLocationChange && !conversation.IsRunning()
-        Utility.Wait(repository.npcInitiativeSettleDelay) ; Lets the NPCs of the new location load
-        TryNpcInitiative()
-    endIf
+    LookWhoComesOnArrival()
 endEvent
 
 
 ; Rooms behind a load door are often separate cells of the same location, so OnLocationChange doesn't fire when entering them.
-; A loading screen that ends in a new cell counts as a location change for NPC Initiative.
+; A loading screen that ends in a new cell counts as a location change for NPC Initiative and for people from World Stories.
 ; When OnLocationChange also fires, the first check to run makes the other wait for the min time between checks
 Cell _lastCell
 Event OnMenuClose(String menuName)
@@ -516,10 +847,7 @@ Event OnMenuClose(String menuName)
         return
     endIf
     _lastCell = newCell
-    if repository.npcInitiativeEnabled && repository.npcInitiativeOnLocationChange && !conversation.IsRunning()
-        Utility.Wait(repository.npcInitiativeSettleDelay) ; Lets the NPCs of the new cell load
-        TryNpcInitiative()
-    endIf
+    LookWhoComesOnArrival()
 EndEvent
 
 
@@ -1069,6 +1397,14 @@ Event OnHeardLinesTest(string eventName, string strArg, float numArg, Form sende
     MantellaHeardLinesTest.Run(numArg as int, repository, conversation)
 EndEvent
 
+Event OnStoryTest(string eventName, string strArg, float numArg, Form sender)
+    if numArg >= 3.0 ; 3 and 4 are the two runs of the test of meetings
+        MantellaMeetTest.Run(numArg as int, repository, conversation)
+    else
+        MantellaStoryTest.Run(numArg as int, repository, conversation, self)
+    endIf
+EndEvent
+
 ; Returns true if a check was sent to the server
 bool Function TryNpcEvent(bool isManual = false)
     return TryNpcEventCheck(isManual) == ""
@@ -1551,9 +1887,6 @@ event OnHttpReplyReceived(int typedDictionaryHandle)
     if repository.showNpcInitiativeMessages
         Debug.Notification("NPC Initiative: " + chosen.GetDisplayName() + " approaches")
     endIf
-    Actor[] actors = new Actor[2]
-    actors[0] = PlayerRef
-    actors[1] = chosen
     ; The actor settings the check built moments ago, so the start doesn't build them again
     Form[] builtActors = new Form[2]
     int[] builtHandles = new int[2]
@@ -1563,16 +1896,7 @@ event OnHttpReplyReceived(int typedDictionaryHandle)
         builtActors[1] = chosen
         builtHandles[1] = _initiativeHandles[at + 1]
     endIf
-    float questStartedAt = TimingNow()
-    conversation.Start()
-    conversation.SetNpcInitiative()
-    conversation.SetNpcInitiativeBuilt(builtActors, builtHandles)
-    if _isTimingOn ; Kept for the start request: StartConversation keeps the steps of NPC Initiative's answer
-        AddTiming("NPC Initiative's answer: getting ready to start", MsSince(startedAt))
-        AddTiming("- checking whether they can still approach", checkMs)
-        AddTiming("- starting the conversation quest", MsSince(questStartedAt))
-    endIf
-    conversation.StartConversation(actors)
+    StartApproach(chosen, builtActors, builtHandles, false, startedAt, checkMs)
 endEvent
 
 ; Only for checks the player started. The automatic checks stay quiet when nobody comes.

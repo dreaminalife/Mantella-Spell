@@ -55,6 +55,7 @@ Actor[] _cachedNearbyActors ; The people near the player at the last context, fo
 bool _waitingForActionResponse = true
 int _actionResponseTimeout = 0
 bool _npcInitiative = false
+bool _isStoryVisit = false ; They walk up because of a story of World Stories, not picked by NPC Initiative
 int _npcEventId = 0 ; The NPC Event the conversation acts out. 0 for any other conversation
 bool _npcEventPlayerNoticeable = false
 bool _hasNpcEventMonitorValues = false ; Set once MantellaListenerScript has checked the scene
@@ -214,6 +215,11 @@ endEvent
 ; The next conversation is started by the NPC walking up to the player (NPC Initiative)
 Function SetNpcInitiative()
     _npcInitiative = true
+EndFunction
+
+; Together with SetNpcInitiative: the NPC comes because of their story (World Stories), so they walk up whatever the settings about walking are
+Function SetStoryVisit()
+    _isStoryVisit = true
 EndFunction
 
 ; What the NPC Initiative check built moments ago: the player's and the chosen one's actor settings. The start uses them instead of building
@@ -398,6 +404,7 @@ function StartConversation(Actor[] actorsToStartConversationWith)
     if isNpcInitiative
         ClearPrebuiltActors() ; Used by AddActors. Anyone who joins later is built fresh
     endIf
+    _isStoryVisit = false ; Only for who starts the conversation, not for those who join
 
     if(actorsToStartConversationWith.Length < 2 && !isRoomStart) ; Saying something to the room starts with only the player
         Debug.Notification("Not enough characters to start a conversation.")
@@ -3562,9 +3569,12 @@ EndFunction
 ; out of a chair or a bed. Then they stand still to talk, as NPCs Stop to Talk has them do, which it needs. Nobody NPCs Stop to Talk
 ; doesn't hold still walks over (its package's conditions): followers follow the player already. Nor anyone in combat, on a horse or
 ; in a scene, such as a bard's song
+; Somebody who comes because of their story (SetStoryVisit) also walks up with both settings off: they came to talk to the player
 ; afterRequest: sent after the request that carries them, so the conversation may have ended meanwhile, or they may have left it
 Function WalkOverToPlayer(Form[] actorsAdded, bool afterRequest = false)
-    if repository.NPCWalkOverOff || !repository.NPCPackage || !Participants.HasForm(PlayerRef)
+    if !_isStoryVisit && (repository.NPCWalkOverOff || !repository.NPCPackage)
+        return
+    elseIf !Participants.HasForm(PlayerRef)
         return
     elseIf afterRequest && (!IsRunning() || _hasBeenStopped)
         return

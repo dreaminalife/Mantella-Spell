@@ -13,6 +13,7 @@ function LeftColumn(MantellaMCM mcm, MantellaRepository Repository) global
     mcm.oid_useHotkeyToStartMic = mcm.AddToggleOption("Use Hotkey to Start Mic", repository.useHotkeyToStartMic)
     mcm.oid_responsetimeslider = mcm.AddSliderOption("Text Response Wait Time", repository.MantellaEffectResponseTimer)
     mcm.oid_showReminderMessages = mcm.AddToggleOption("Show Input Reminder Messages", repository.showReminderMessages)
+    mcm.oid_showStoryMessages = mcm.AddToggleOption("Show Story Messages", !repository.hideStoryMessages)
 
     mcm.AddHeaderOption("Controls")
     mcm.oid_keymapStartAddHotkey = mcm.AddKeyMapOption("Start Conversation / Add NPC", repository.MantellaStartHotkey, mcm.OPTION_FLAG_WITH_UNMAP)
@@ -132,6 +133,9 @@ function OptionUpdate(MantellaMCM mcm, int optionID, MantellaRepository Reposito
     elseIf optionID == mcm.oid_showReminderMessages
         repository.showReminderMessages =! repository.showReminderMessages
         mcm.SetToggleOptionValue(optionID, repository.showReminderMessages)
+    elseIf optionID == mcm.oid_showStoryMessages
+        repository.hideStoryMessages =! repository.hideStoryMessages
+        mcm.SetToggleOptionValue(optionID, !repository.hideStoryMessages)
     elseIf optionID == mcm.oid_debugNPCselectMode
         Repository.NPCdebugSelectModeEnabled =! Repository.NPCdebugSelectModeEnabled
         mcm.SetToggleOptionValue(mcm.oid_debugNPCselectMode, Repository.NPCdebugSelectModeEnabled)

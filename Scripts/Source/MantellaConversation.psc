@@ -3540,6 +3540,14 @@ Form[] Function AddActors(Actor[] actorsToAdd, bool walkOver = true)
         stepStartedAt = TimingNow()
         SendActorAddedEvents(actorsAdded)
         int eventsMs = MsSince(stepStartedAt)
+        i = 0
+        While i < actorsAdded.Length
+            Actor newActor = actorsAdded[i] as Actor
+            if newActor != PlayerRef
+                MantellaActorChecks.StopPerforming(newActor) ; Else their lines would wait until the song is over
+            endIf
+            i += 1
+        EndWhile
         int walkMs = 0
         if walkOver
             stepStartedAt = TimingNow()
@@ -3569,7 +3577,7 @@ EndFunction
 ; NPCs Walk Over to Talk: NPCs who join a conversation with the player from farther than about 4.5 m walk over to them first, also
 ; out of a chair or a bed. Then they stand still to talk, as NPCs Stop to Talk has them do, which it needs. Nobody NPCs Stop to Talk
 ; doesn't hold still walks over (its package's conditions): followers follow the player already. Nor anyone in combat, on a horse or
-; in a scene, such as a bard's song
+; in a scene
 ; Somebody who comes because of their story (SetStoryVisit) also walks up with both settings off: they came to talk to the player
 ; afterRequest: sent after the request that carries them, so the conversation may have ended meanwhile, or they may have left it
 Function WalkOverToPlayer(Form[] actorsAdded, bool afterRequest = false)

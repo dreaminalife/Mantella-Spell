@@ -244,7 +244,9 @@ EndFunction
 bool Function WaitForStanding(MantellaMeetings meetings, Actor person) global
     float waited = 0.0
     while !IsStanding(meetings, person) && waited < 40.0
-        MantellaStoryTest.EndScene(person) ; Nobody is brought in the middle of one
+        if !MantellaActorChecks.IsPerforming(person) ; MantellaMeetings has to end a bard's song by itself
+            MantellaStoryTest.EndScene(person) ; Nobody is brought in the middle of one
+        endIf
         Utility.Wait(0.5)
         waited += 0.5
     endWhile

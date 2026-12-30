@@ -25,6 +25,7 @@ bool property useHotkeyToStartMic auto
 float property MantellaEffectResponseTimer auto
 bool property showReminderMessages auto
 bool property hideStoryMessages auto ; Show Story Messages, stored the other way round: on by default, also in saves from before it
+bool property hideStoryQuests auto ; Show Stories in the Journal, also stored the other way round (MantellaStoryJournal)
 string property storyPlaceHere auto ; The ID of the building the player is in, if somebody waits for them there (MantellaMeetings). Sent with each line of a conversation
 
 int property MantellaStartHotkey auto
@@ -221,7 +222,8 @@ function assignDefaultSettings(int lastVersion, bool isFirstInit = false)
             showShoutCanJoinList = showShoutMessages
         endIf
     EndIf
-    ; Show Story Messages (hideStoryMessages) came after version 25. Stored the other way round, so it needs no default and no new version
+    ; Show Story Messages (hideStoryMessages) and Show Stories in the Journal (hideStoryQuests) came after version 25. Stored the other way round,
+    ; so they need no default and no new version
     ; Version 24 added NPCs Walk Over to Talk (NPCWalkOverOff). Stored the other way round, so it needs no default here
     If (lastVersion < 23 || isFirstInit)
         vanillaDialogueNearbyOverhear = true

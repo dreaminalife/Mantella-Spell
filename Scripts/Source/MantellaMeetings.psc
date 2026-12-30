@@ -1,8 +1,8 @@
 Scriptname MantellaMeetings extends Quest
-{People who meet the player in a building: at a time they agreed on with the action MeetAt, or for as long as a story of World Stories waits for
-the player. The only script that knows how a meeting works. They are only brought when the player comes in during that time. Then they stand
-near the door until the player leaves, and are put back to where they were. Nothing is looked at on a timer: only after a loading screen, and
-when a meeting begins or is over}
+{People who meet the player in a building: at a time they agreed on, with the action MeetAt or because of a story, or for as long as a story of
+World Stories waits for the player. The only script that knows how a meeting works, and how long somebody waits. They are only brought when the
+player comes in during that time. Then they stand near the door until the player leaves, and are put back to where they were. Nothing is looked at
+on a timer: only after a loading screen, and when a meeting begins or somebody's time is over}
 
 MantellaConversation Property conversation Auto
 MantellaConstants Property mConsts Auto
@@ -47,9 +47,11 @@ int[] _agreements
 string[] _places ; Their IDs, such as "Skyrim.esm:01605E"
 string[] _placeNames
 string[] _reasons
-string[] _storyLines ; Only of somebody who waits because of a story: the text for the journal, from MantellaSoftware. "" for a meeting from MeetAt
-float[] _begins ; In days, like Utility.GetCurrentGameTime
-float[] _ends ; Not used for a story, which MantellaSoftware ends
+string[] _storyLines ; Only of somebody who waits because of a story: the text for the journal, from MantellaSoftware. "" for a meeting
+string[] _storyWaits ; What MantellaSoftware calls this waiting, also for a meeting that came of it. "" for one from MeetAt
+bool[] _areAllDay ; A meeting without an hour
+float[] _begins ; In days, like Utility.GetCurrentGameTime. 0 for a story without an agreed time
+float[] _ends ; 0 for a story without a limit
 bool[] _areHeldUp ; The player was there, but they couldn't come, such as during a fight
 bool[] _areStanding ; They wait at the place. Goes on after they have talked, until the player leaves
 bool[] _wereBrought ; From somewhere else, so they have to be put back
@@ -64,11 +66,19 @@ int _placeNumber = 0 ; Of that question. The answer to another one, such as from
 bool _isPlaceAnswered = false
 string _answeredPlace = "" ; Its ID, "" if there is no such place
 string _answeredPlaceName = ""
-string[] _waitNames ; Who waits because of a story, as MantellaSoftware sent it last. Five lists with the same order
+string[] _waitNames ; Who waits because of a story, as MantellaSoftware sent it last. All lists with _wait have the same order
 string[] _waitBaseIds
 string[] _waitRefIds
 string[] _waitPlaces ; "" for somebody who isn't brought anywhere
 string[] _waitLines
+string[] _waitIds ; Another one once the same person waits again, so their time begins anew. An older MantellaSoftware sends none, nor the following lists
+string[] _waitPlaceNames
+string[] _waitReasons
+string[] _waitDays ; The day they have agreed on, or "-1"
+string[] _waitHours ; The hour, or "-1"
+string[] _storyMeetings ; Which meetings that came of an agreed day still count, as in _storyWaits. The others are called off
+int _daysToWait = 0 ; How long those without an agreed day wait, each day 24 hours. 0 for no limit
+string[] _meetingDays ; On which day each meeting of DescribeAgreements begins, in the same order
 
 ; None with an older Mantella.esp
 MantellaMeetings Function Get() global
@@ -149,23 +159,32 @@ Event OnMeetAt(Form speaker, Form conversationQuest, int argumentsHandle)
     if !isPlaceKnown || !MantellaQuestChecks.FindPlaceDoor(place)
         RefuseMeeting(NamesOf(people), placeName, ": there is no building with that name", "There is no building called " + placeName)
         return
-    elseIf days < 0 || hour < 0 || hour > 24
-        RefuseMeeting(NamesOf(people), placeName, ": the day or the hour is missing", "The time was not clear")
+    elseIf days < 0 || hour < -1 || hour > 24 ; -1: they have not agreed on an hour
+        RefuseMeeting(NamesOf(people), placeName, ": the day or the hour is not clear", "The time was not clear")
         return
     endIf
     float now = Utility.GetCurrentGameTime()
-    float begins = Math.Floor(now) + days + hour / 24.0
-    if begins < now - 1.0 / 24.0
-        RefuseMeeting(NamesOf(people), placeName, " " + DayText(begins, now) + " at " + HourText(begins) + ": that time is already over", "That time is already over")
-        return
-    elseIf begins < now ; They mean right away
+    bool isAllDay = hour < 0
+    float begins = Math.Floor(now) + days
+    float ends = begins + 1.0
+    if !isAllDay
+        begins += hour / 24.0
+        if begins < now - 1.0 / 24.0
+            RefuseMeeting(NamesOf(people), placeName, " " + DayText(begins, now) + " at " + HourText(begins) + ": that time is already over", "That time is already over")
+            return
+        endIf
+    endIf
+    if begins < now ; They mean right away, or the rest of the day
         begins = now
+    endIf
+    if !isAllDay
+        ends = begins + HOURS_THEY_WAIT() / 24.0
     endIf
     int i = 0
     while i < people.Length && people[i]
         string who = people[i].GetDisplayName()
-        if Open(people[i], place, placeName, begins, begins + HOURS_THEY_WAIT() / 24.0, reason)
-            string whenAndWhere = " at " + placeName + " " + DayText(begins, now) + " at " + HourText(begins) + "."
+        if Open(people[i], place, placeName, begins, ends, reason, isAllDay)
+            string whenAndWhere = " at " + placeName + " " + TimeText(begins, now, isAllDay) + "."
             Debug.Notification(who + " will meet you" + whenAndWhere)
             EventInterface.AddMantellaEvent(who + " will meet " + PlayerRef.GetDisplayName() + whenAndWhere)
         else
@@ -270,7 +289,8 @@ EndEvent
 
 ; The person waits for the player at this place from begins to ends, in days like Utility.GetCurrentGameTime. Replaces what was agreed on
 ; with them before. False if there is no room for one more
-bool Function Open(Actor person, string place, string placeName, float begins, float ends, string reason)
+; isAllDay: they have not agreed on an hour, so the journal doesn't name one
+bool Function Open(Actor person, string place, string placeName, float begins, float ends, string reason, bool isAllDay = false)
     MakeLists()
     int i = TakeRoomFor(person)
     if i < 0
@@ -280,6 +300,8 @@ bool Function Open(Actor person, string place, string placeName, float begins, f
     _placeNames[i] = placeName
     _reasons[i] = reason
     _storyLines[i] = ""
+    _storyWaits[i] = ""
+    _areAllDay[i] = isAllDay
     _begins[i] = begins
     _ends[i] = ends
     ShowLine(i, MantellaQuestChecks.FindPlaceDoor(place))
@@ -335,6 +357,10 @@ EndFunction
 Function MakeLists()
     if !_storyLines || _storyLines.Length != MOST_PEOPLE() ; Also in a save from before stories waited for the player
         _storyLines = new string[12]
+    endIf
+    if !_storyWaits || _storyWaits.Length != MOST_PEOPLE() ; Also in a save from before they agreed on a day
+        _areAllDay = new bool[12]
+        _storyWaits = new string[12]
     endIf
     if _people && _people.Length == MOST_PEOPLE()
         return
@@ -396,7 +422,8 @@ EndFunction
 ;  Waiting because of a story ;
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-; MantellaSoftware decides who waits, where and for how long, and tells the conversation about it. MantellaListenerScript asks it for news
+; MantellaSoftware decides who waits, where, and on which day and at which hour if they have agreed on it, and tells the conversation about it.
+; It only knows the day, so the hours are counted here. MantellaListenerScript asks it for news
 
 ; Who waits now, from the news. Nobody if the news name nobody. WaitForStoryPeople then does it
 Function TakeStoryPeople(int news)
@@ -405,6 +432,15 @@ Function TakeStoryPeople(int news)
     string[] refIds
     string[] places
     string[] lines
+    string[] ids
+    string[] placeNames
+    string[] reasons
+    string[] days
+    string[] hours
+    string[] storyMeetings
+    if SKSE_HTTP.hasKey(news, mConsts.KEY_WORLDSTORIES_STORYMEETINGS)
+        storyMeetings = SKSE_HTTP.getStringArray(news, mConsts.KEY_WORLDSTORIES_STORYMEETINGS)
+    endIf
     if SKSE_HTTP.hasKey(news, mConsts.KEY_WORLDSTORIES_WAITNAMES)
         names = SKSE_HTTP.getStringArray(news, mConsts.KEY_WORLDSTORIES_WAITNAMES)
         baseIds = SKSE_HTTP.getStringArray(news, mConsts.KEY_WORLDSTORIES_WAITBASEIDS)
@@ -412,15 +448,58 @@ Function TakeStoryPeople(int news)
         places = SKSE_HTTP.getStringArray(news, mConsts.KEY_WORLDSTORIES_WAITPLACES)
         lines = SKSE_HTTP.getStringArray(news, mConsts.KEY_WORLDSTORIES_WAITLINES)
     endIf
+    if SKSE_HTTP.hasKey(news, mConsts.KEY_WORLDSTORIES_WAITIDS)
+        ids = SKSE_HTTP.getStringArray(news, mConsts.KEY_WORLDSTORIES_WAITIDS)
+        placeNames = SKSE_HTTP.getStringArray(news, mConsts.KEY_WORLDSTORIES_WAITPLACENAMES)
+        reasons = SKSE_HTTP.getStringArray(news, mConsts.KEY_WORLDSTORIES_WAITREASONS)
+        days = SKSE_HTTP.getStringArray(news, mConsts.KEY_WORLDSTORIES_WAITDAYS)
+        hours = SKSE_HTTP.getStringArray(news, mConsts.KEY_WORLDSTORIES_WAITHOURS)
+    endIf
     _waitNames = names
     _waitBaseIds = baseIds
     _waitRefIds = refIds
     _waitPlaces = places
     _waitLines = lines
+    _waitIds = ids
+    _waitPlaceNames = placeNames
+    _waitReasons = reasons
+    _waitDays = days
+    _waitHours = hours
+    _storyMeetings = storyMeetings
+    _daysToWait = SKSE_HTTP.getInt(news, mConsts.KEY_WORLDSTORIES_DAYSWAITS, 0)
+EndFunction
+
+; Of a list that an older MantellaSoftware doesn't send
+string Function TextAt(string[] texts, int i) global
+    if !texts || i >= texts.Length
+        return ""
+    endIf
+    return texts[i]
+EndFunction
+
+int Function NumberAt(string[] texts, int i) global
+    string text = TextAt(texts, i)
+    if text == ""
+        return -1
+    endIf
+    return text as int
 EndFunction
 
 bool Function DoesStoryWait()
     return _waitNames && _waitNames.Length > 0
+EndFunction
+
+; Whether MantellaSoftware has to say if somebody in this save no longer waits, or no longer has a meeting because of a story
+bool Function IsStoryExpectingPlayer()
+    return DoesStoryWait() || (_storyMeetings && _storyMeetings.Length > 0)
+EndFunction
+
+; It came of an agreed day, and the story it belongs to was deleted, rewound or written again, or has gone on, or World Stories was turned off
+bool Function IsCalledOffByStory(int i)
+    if _agreements[i] == NOTHING() || IsFromStory(i) || _storyWaits[i] == ""
+        return false
+    endIf
+    return !_storyMeetings || _storyMeetings.Find(_storyWaits[i]) < 0
 EndFunction
 
 ; What the game says with each request for news: what it could do about the people who wait, and what was agreed on with MeetAt
@@ -435,6 +514,7 @@ Function AddToNewsRequest(int request)
     string[] agreed = DescribeAgreements()
     if agreed && agreed.Length > 0
         SKSE_HTTP.setStringArray(request, mConsts.KEY_WORLDSTORIES_MEETINGS, agreed)
+        SKSE_HTTP.setStringArray(request, mConsts.KEY_WORLDSTORIES_MEETINGDAYS, _meetingDays)
     endIf
 EndFunction
 
@@ -449,6 +529,11 @@ string[] Function WaitForStoryPeople()
     string[] names = _waitNames ; Newer news can come in the meantime
     string[] places = _waitPlaces
     string[] lines = _waitLines
+    string[] ids = _waitIds
+    string[] placeNames = _waitPlaceNames
+    string[] reasons = _waitReasons
+    string[] days = _waitDays
+    string[] hours = _waitHours
     Actor[] people
     if names && names.Length > 0
         people = MantellaQuestChecks.FindPeople(names, _waitBaseIds, _waitRefIds)
@@ -456,6 +541,8 @@ string[] Function WaitForStoryPeople()
     int i = 0
     while i < MOST_PEOPLE()
         if _people[i] && _agreements[i] == AGREED() && IsFromStory(i) && (!people || people.Find(_people[i]) < 0)
+            Close(i)
+        elseIf _people[i] && IsCalledOffByStory(i)
             Close(i)
         endIf
         i += 1
@@ -466,15 +553,18 @@ string[] Function WaitForStoryPeople()
     answers = Utility.CreateStringArray(names.Length)
     i = 0
     while i < names.Length
-        answers[i] = WaitForStory(people[i], places[i], lines[i])
+        answers[i] = WaitForStory(people[i], places[i], lines[i], TextAt(ids, i), TextAt(placeNames, i), TextAt(reasons, i), NumberAt(days, i), NumberAt(hours, i))
         i += 1
     endWhile
     return answers
 EndFunction
 
-; Returns "brought" if the person will be there when the player comes in, "missing" if they can't be found or there is no room for one more, or
-; "at|" and the name of the place where they are now, if they aren't brought anywhere: the place isn't known, or has no door
-string Function WaitForStory(Actor person, string place, string line)
+; With an agreed day and a building, this is a meeting like one from MeetAt. Otherwise, they wait as long as the setting says, or at the agreed
+; time where they are.
+; Returns "brought" if the person will be there when the player comes in, "missing" if they can't be found or there is no room for one more,
+; "over" once they have waited long enough, or "at|" and the name of the place where they are now, if they aren't brought anywhere: the place
+; isn't known, or has no door
+string Function WaitForStory(Actor person, string place, string line, string waitId, string placeName, string reason, int day, int hour)
     int i = -1
     if person
         i = _people.Find(person)
@@ -495,24 +585,90 @@ string Function WaitForStory(Actor person, string place, string line)
         goal = person
         answer = "at|" + PlaceNameOf(person)
     endIf
-    if i >= 0 && _agreements[i] == AGREED() && (!IsFromStory(i) || (_places[i] == place && _storyLines[i] == line))
-        return answer ; They wait already. Or they have agreed on something else with the player themselves, and that comes first until it is over
+    float now = Utility.GetCurrentGameTime()
+    float begins = 0.0
+    float ends = 0.0
+    if i >= 0 && _agreements[i] == AGREED() && !IsFromStory(i)
+        return answer ; They have agreed on something with the player themselves, and that comes first until it is over. Or their agreed day has begun
+    elseIf i >= 0 && _agreements[i] == MISSED() && waitId != "" && _storyWaits[i] == waitId
+        return answer ; It was their agreed day, and MantellaSoftware hears of it with the same request
+    elseIf i >= 0 && _agreements[i] == AGREED() && _storyWaits[i] == waitId ; They wait already, so their time goes on
+        if _places[i] == place && _storyLines[i] == line
+            if IsTimeOver(i) && !_areStanding[i]
+                return "over"
+            endIf
+            return answer
+        endIf
+        begins = _begins[i]
+        ends = _ends[i]
+    else
+        if day >= 0
+            begins = BeginningOf(day, hour, now)
+        endIf
+        ends = EndOf(begins, day, hour, now)
     endIf
-    i = TakeRoomFor(person)
-    if i < 0
-        return "missing"
+    if place != "" && begins > 0.0 && ends > now
+        if !Open(person, place, placeName, begins, ends, reason, hour < 0)
+            return "missing"
+        endIf
+        i = _people.Find(person)
+        _storyWaits[i] = waitId
+        if !conversation.repository.hideStoryMessages
+            Debug.Notification(person.GetDisplayName() + " will meet you at " + placeName + " " + TimeText(begins, now, hour < 0) + ".")
+        endIf
+    else
+        i = TakeRoomFor(person)
+        if i < 0
+            return "missing"
+        endIf
+        _places[i] = place
+        _placeNames[i] = ""
+        _reasons[i] = ""
+        _storyLines[i] = line
+        _storyWaits[i] = waitId
+        _begins[i] = begins
+        _ends[i] = ends
+        ShowLine(i, goal)
     endIf
-    _places[i] = place
-    _placeNames[i] = ""
-    _reasons[i] = ""
-    _storyLines[i] = line
-    _begins[i] = 0.0
-    _ends[i] = 0.0
-    ShowLine(i, goal)
     if place != ""
         RegisterForSingleUpdate(0.1) ; The player may be there already
     endIf
     return answer
+EndFunction
+
+; When somebody begins to wait on their agreed day: now if that time has already begun. 0 if it is over, as nobody was sent to the place then.
+; They wait as if they had not agreed on a day
+; hour: -1 for the whole day
+float Function BeginningOf(int day, int hour, float now) global
+    float begins = day
+    float ends = day + 1.0
+    if hour >= 0
+        begins += hour / 24.0
+        ends = begins + HOURS_THEY_WAIT() / 24.0
+    endIf
+    if ends <= now
+        return 0.0
+    elseIf begins < now
+        return now
+    endIf
+    return begins
+EndFunction
+
+; When they have waited long enough. 0 for no limit
+; begins: 0 without an agreed time
+float Function EndOf(float begins, int day, int hour, float now)
+    if begins > 0.0 && hour >= 0
+        return begins + HOURS_THEY_WAIT() / 24.0
+    elseIf begins > 0.0
+        return day + 1.0
+    elseIf _daysToWait > 0
+        return now + _daysToWait
+    endIf
+    return 0.0
+EndFunction
+
+bool Function IsTimeOver(int i)
+    return _ends[i] > 0.0 && Utility.GetCurrentGameTime() >= _ends[i]
 EndFunction
 
 ; The building somebody is in, or else their part of the country
@@ -531,7 +687,7 @@ string Function PlaceNameOf(Actor person)
     return area.GetName()
 EndFunction
 
-; Everything that was agreed on with MeetAt: "1|base ID|reference ID|name|place|reason", with 2 instead of 1 once the player has missed it
+; Every meeting: "1|base ID|reference ID|name|place|reason", with 2 instead of 1 once the player has missed it. The days are then in _meetingDays
 string[] Function DescribeAgreements()
     string[] texts
     int count = 0
@@ -546,21 +702,24 @@ string[] Function DescribeAgreements()
         return texts
     endIf
     texts = Utility.CreateStringArray(count)
+    string[] days = Utility.CreateStringArray(count)
     int next = 0
     i = 0
     while i < MOST_PEOPLE() && next < count
         Actor person = _people[i]
         if person && _agreements[i] != NOTHING() && !IsFromStory(i)
             texts[next] = _agreements[i] + "|" + person.GetActorBase().GetFormID() + "|" + person.GetFormID() + "|" + person.GetDisplayName() + "|" + _placeNames[i] + "|" + _reasons[i]
+            days[next] = "" + Math.Floor(_begins[i])
             next += 1
         endIf
         i += 1
     endWhile
+    _meetingDays = days
     return texts
 EndFunction
 
-; Something was agreed on or is over, or somebody who should wait because of a story can't. MantellaListenerScript tells MantellaSoftware, if
-; it has asked for news
+; Something was agreed on or is over, or somebody who should wait because of a story can't or has waited long enough. MantellaListenerScript
+; tells MantellaSoftware, if it has asked for news
 Function TellAboutChange()
     SendModEvent(CHANGED_EVENT())
 EndFunction
@@ -582,7 +741,7 @@ Event OnMenuClose(string menuName)
     endIf
 EndEvent
 
-; A meeting begins or is over
+; A meeting begins or is over, or somebody has waited long enough
 Event OnUpdateGameTime()
     Look()
 EndEvent
@@ -610,6 +769,7 @@ EndFunction
 
 Function LookOnce()
     bool triesAgain = false
+    bool hasWaitedLongEnough = false
     string placeHere = ""
     int i = 0
     while _people && i < MOST_PEOPLE()
@@ -618,11 +778,12 @@ Function LookOnce()
                 LetGo(i)
                 ForgetIfDone(i)
             endIf
-            if _agreements[i] == AGREED() && !_areStanding[i] && _places[i] != "" ; Else they aren't brought anywhere
-                float now = Utility.GetCurrentGameTime()
-                if !IsFromStory(i) && now >= _ends[i]
+            if _agreements[i] == AGREED() && !_areStanding[i]
+                if IsFromStory(i) && IsTimeOver(i)
+                    hasWaitedLongEnough = true ; MantellaSoftware ends it, as the player may be talking to somebody from the story
+                elseIf !IsFromStory(i) && IsTimeOver(i)
                     Miss(i)
-                elseIf now >= _begins[i] && IsPlayerWith(AliasOf(FIRST_DOOR(), i).GetReference())
+                elseIf _places[i] != "" && Utility.GetCurrentGameTime() >= _begins[i] && IsPlayerWith(AliasOf(FIRST_DOOR(), i).GetReference()) ; Without a place, they aren't brought anywhere
                     placeHere = _places[i]
                     conversation.repository.storyPlaceHere = placeHere ; Now, as bringing somebody can take a moment
                     triesAgain = !TryToBring(i) || triesAgain
@@ -641,12 +802,18 @@ Function LookOnce()
     if triesAgain
         RegisterForSingleUpdate(10.0)
     endIf
+    if hasWaitedLongEnough
+        TellAboutChange()
+    endIf
 EndFunction
 
 ; False if it is worth trying again in a moment
 bool Function TryToBring(int i)
     Actor person = _people[i]
     string reason = MantellaActorChecks.UnavailableReasonInOneCall(person)
+    if reason == "in a scene" && MantellaActorChecks.StopPerforming(person, waitsUntilOver = true) ; A bard's song
+        reason = MantellaActorChecks.UnavailableReasonInOneCall(person)
+    endIf
     if IsNotThere(reason)
         Close(i)
         TellAboutChange()
@@ -710,10 +877,14 @@ Function Bring(int i)
 EndFunction
 
 ; Some never get to their spot by themselves: in the test, Hulda had the way there, but stayed in the middle of her inn. After a while, they are
-; put there. False if it is worth looking again in a moment
+; put there. The game lets a bard begin to perform a moment after the player has come in, so they are looked at once more.
+; False if it is worth looking again in a moment
 bool Function MakeSureTheyArrive(int i)
     Actor person = _people[i]
-    if person.GetDistance(_spots[i]) < 150.0
+    MantellaActorChecks.StopPerforming(person)
+    if Utility.GetCurrentRealTime() < _arrivedAt + 8.0 && IsBard(person)
+        return false
+    elseIf person.GetDistance(_spots[i]) < 150.0
         return true
     elseIf Utility.GetCurrentRealTime() < _walkIsOverAt
         return false
@@ -727,6 +898,10 @@ bool Function MakeSureTheyArrive(int i)
     person.MoveTo(_spots[i])
     person.EvaluatePackage()
     return true
+EndFunction
+
+bool Function IsBard(Actor person) global
+    return person.IsInFaction(Game.GetFormFromFile(0x000CF8F9, "Skyrim.esm") as Faction) ; BardSingerFaction
 EndFunction
 
 ; They go on with their day where they were before. Not if they have come along with the player
@@ -816,11 +991,13 @@ Function PlanNextLook()
         if _areStanding[i]
             isNeeded = true
         endIf
-        if _people[i] && _agreements[i] == AGREED() && _places[i] != ""
-            isNeeded = true
+        if _people[i] && _agreements[i] == AGREED()
             float then = _begins[i]
-            if then <= now
-                then = _ends[i] ; 0 for a story: MantellaSoftware says when that is over
+            if _places[i] != ""
+                isNeeded = true
+            endIf
+            if then <= now || _places[i] == "" ; Without a place, nobody has to be brought
+                then = _ends[i]
             endIf
             if then > now && (next == 0.0 || then < next)
                 next = then
@@ -930,9 +1107,20 @@ Function WriteLine(int i)
     if IsFromStory(i)
         text = _storyLines[i]
     else
-        text = "Meet " + _people[i].GetDisplayName() + " at " + _placeNames[i] + " on the " + DateText(_begins[i]) + " at " + HourText(_begins[i])
+        text = "Meet " + _people[i].GetDisplayName() + " at " + _placeNames[i] + " on the " + DateText(_begins[i])
+        if !_areAllDay || !_areAllDay[i] ; There is no such list yet in a save from before meetings without an hour
+            text += " at " + HourText(_begins[i])
+        endIf
     endIf
     MantellaQuestChecks.SetObjectiveText(self, FIRST_LINE() + i, text)
+EndFunction
+
+; "tomorrow at 8 PM", or "tomorrow" for a meeting without an hour
+string Function TimeText(float time, float now, bool isAllDay) global
+    if isAllDay
+        return DayText(time, now)
+    endIf
+    return DayText(time, now) + " at " + HourText(time)
 EndFunction
 
 string Function DayText(float time, float now) global

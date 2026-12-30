@@ -8,6 +8,7 @@ int property oid_useHotkeyToStartMic auto
 int property oid_responsetimeslider auto
 int property oid_showReminderMessages auto
 int property oid_showStoryMessages auto
+int property oid_showStoryQuests auto
 
 int property oid_keymapStartAddHotkey auto
 int property oid_keymapPromptHotkey auto
@@ -160,6 +161,7 @@ string property PAGE_NPCINITIATIVE = "NPC Initiative" auto
 string property PAGE_EVENTS = "Events" autoReadonly ; Was the NPC Events page. Read-only, so a save keeps no old name
 string property PAGE_SHOUT = "Shout Mode" auto
 string property PAGE_VANILLA_DIALOGUES = "Vanilla Dialogues" autoReadonly ; Read-only, so a save keeps no old name
+string property PAGE_WORLD = "World Stories/Events" autoReadonly
 
 
 
@@ -180,8 +182,8 @@ event OnVersionUpdate(int a_version)
 EndEvent
 
 Event OnConfigOpen()
-    ; SkyUI's version update does not run on every save, so what versions 10, 12, 13, 15, 16 and 18 added (and the Vanilla Dialogues page) is also checked whenever the menu opens
-    if Pages.Length < 10 || Pages[7] != PAGE_EVENTS
+    ; SkyUI's version update does not run on every save, so what versions 10, 12, 13, 15, 16 and 18 added (and the pages Vanilla Dialogues and World Stories/Events) is also checked whenever the menu opens
+    if Pages.Length < 11 || Pages[7] != PAGE_EVENTS
         OnConfigInit()
     endIf
     repository.EnsureEventDefaults()
@@ -211,7 +213,7 @@ EndEvent
 Event OnConfigInit()
 	;this part right here name all the pages we'll need (we can add more pages at the end as long as we update the numbers) and declares some variables
     ModName = "Mantella"
-	Pages = new string[10]
+	Pages = new string[11]
     Pages[0] = PAGE_GENERAL
     Pages[1] = PAGE_PLAYER
 	Pages[2] = PAGE_PLAYERTRACKING
@@ -222,6 +224,7 @@ Event OnConfigInit()
  	Pages[7] = PAGE_EVENTS
  	Pages[8] = PAGE_SHOUT
  	Pages[9] = PAGE_VANILLA_DIALOGUES
+ 	Pages[10] = PAGE_WORLD
  
     playerAllToggle=true
     playerEquipmentAllToggle=true
@@ -267,6 +270,9 @@ Event OnPageReset(string page)
 	elseif page==PAGE_VANILLA_DIALOGUES
 		MantellaMCM_VanillaDialogueSettings.Render(self, repository)
 		MantellaMCMcurrentPage=PAGE_VANILLA_DIALOGUES
+	elseif page==PAGE_WORLD
+		MantellaMCM_WorldSettings.Render(self, repository)
+		MantellaMCMcurrentPage=PAGE_WORLD
  	endif
 EndEvent
 
@@ -292,6 +298,8 @@ Event OnOptionSelect(int optionID)
 		MantellaMCM_ShoutSettings.OptionUpdate(self,optionID, repository)
 	elseif MantellaMCMcurrentPage ==PAGE_VANILLA_DIALOGUES
 		MantellaMCM_VanillaDialogueSettings.OptionUpdate(self,optionID, repository)
+	elseif MantellaMCMcurrentPage ==PAGE_WORLD
+		MantellaMCM_WorldSettings.OptionUpdate(self,optionID, repository)
 	endif
 EndEvent 
 
@@ -359,8 +367,6 @@ Event OnOptionHighlight (Int optionID)
 		SetInfoText("Time (in seconds) to enter a text response or start the microphone recording using the 'Open Text Prompt' hotkey if the options above are set accordingly. \nDefault: 180")
 	elseIf optionID == oid_showReminderMessages
 		SetInfoText("Periodically reminds the player it is their turn to speak / input text.")
-	elseIf optionID == oid_showStoryMessages
-		SetInfoText("World Stories: shows a message every ten seconds while somebody in a story wants to talk to you. If this is off, they still come to you.\nDefault: On")
     
     elseIf optionID == oid_keymapStartAddHotkey
 		SetInfoText("Either starts a conversation or adds an NPC to a conversation.")
@@ -590,6 +596,12 @@ Event OnOptionHighlight (Int optionID)
 		SetInfoText("NPCs near a scene also remember what was said. Off: only the speaker and the person spoken to do.")
 	elseIf optionID == oid_vanillaDialogueHearingDistance
 		SetInfoText("How far away an NPC still hears a line. Also decides whether you count as there. Default: 20")
+
+	; Below the options of the General page, where these two used to be: until the World Stories/Events page is opened once, a save still has their old numbers there
+	elseIf optionID == oid_showStoryMessages
+		SetInfoText("Shows a message every ten seconds while somebody in a story wants to talk to you or is waiting for you. If this is off, they still come and wait.\nDefault: On")
+	elseIf optionID == oid_showStoryQuests
+		SetInfoText("Every running story is a quest in your journal, with a line for each of its people. If you turn this off, the stories disappear from your journal, but they still go on.\nDefault: On")
 
 	elseIf optionID == oid_debugNPCSelectMode
 		SetInfoText("Allows the player to speak to any NPC by initiating a conversation then entering the actor RefID and actor name that the player wishes to speak to")

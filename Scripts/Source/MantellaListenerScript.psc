@@ -122,6 +122,10 @@ Event OnPlayerLoadGame()
     RegisterForSingleUpdate(tickSeconds)
     RememberHold(PlayerRef.GetCurrentLocation())
     ForgetStoryNews()
+    MantellaStoryJournal journal = MantellaStoryJournal.Get()
+    if journal
+        journal.OnGameLoaded()
+    endIf
     SendWorldStoriesDay(isWithoutConversation)
     MantellaMeetings meetings = MantellaMeetings.Get()
     if meetings
@@ -238,7 +242,8 @@ Function SendWorldStoriesDay(bool isWithoutConversation = false)
     SKSE_HTTP.setBool(handle, consts.KEY_WORLDSTORIES_CANMEET, canMeet)
     SKSE_HTTP.setBool(handle, consts.KEY_WORLDSTORIES_CANCOMEANDWAIT, canMeet && repository.CanStoryPeopleCome())
     MantellaMeetings meetings = MantellaMeetings.Get()
-    SKSE_HTTP.setBool(handle, consts.KEY_WORLDSTORIES_HASWAITING, meetings && meetings.DoesStoryWait())
+    MantellaStoryJournal journal = MantellaStoryJournal.Get()
+    SKSE_HTTP.setBool(handle, consts.KEY_WORLDSTORIES_HASWAITING, (meetings && meetings.IsStoryExpectingPlayer()) || (journal && journal.HasStories()))
     SKSE_HTTP.sendLocalhostHttpRequest(handle, repository.HttpPort, consts.HTTP_ROUTE_MAIN)
 EndFunction
 
@@ -376,6 +381,10 @@ Function TakeStoryNews(int news, MantellaConstants consts)
     if meetings
         meetings.TakeStoryPeople(news) ; Before the ID, which says that the game has all of these news
     endIf
+    MantellaStoryJournal journal = MantellaStoryJournal.Get()
+    if journal
+        journal.TakeNews(news)
+    endIf
     _storyNewsId = SKSE_HTTP.getString(news, consts.KEY_WORLDSTORIES_NEWSID, "")
     _storyMessages = messages
     _isStoryMessageDue = true
@@ -387,11 +396,14 @@ Function TakeStoryNews(int news, MantellaConstants consts)
     endIf
     if SKSE_HTTP.getBool(news, consts.KEY_WORLDSTORIES_ASKNEWS, false)
         AskForStoryNews(consts) ; This also lets those wait who should now
-        return
+    else
+        _isWaitingForNews = false
+        if meetings
+            meetings.WaitForStoryPeople() ; Mostly nobody any more, such as after World Stories was turned off
+        endIf
     endIf
-    _isWaitingForNews = false
-    if meetings
-        meetings.WaitForStoryPeople() ; Mostly nobody any more, such as after World Stories was turned off
+    if journal
+        journal.Work() ; Last, as it can take a while
     endIf
 EndFunction
 

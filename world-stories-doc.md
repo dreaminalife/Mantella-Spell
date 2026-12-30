@@ -6,7 +6,8 @@ December 25, 2026 · @Yuji
 
 - Later steps, conversations about a story, and loading older saves have not been tried in the game yet.
 - The feature is not in any release yet.
-- How people from a story come to the player or wait for them has a document of its own: [world-stories-player-doc.md](world-stories-player-doc.md). It also has the newer prompts.
+- How people from a story come to the player or wait for them, and how the stories appear in the player's journal, has a document of its own: [world-stories-player-doc.md](world-stories-player-doc.md). It also has the newer prompts.
+- Since December 30, 2026, the player can start a story from an idea of their own (see "Your Idea"). This has been tried with real language models, but not in the game.
 - Everything that is planned but not built yet is in [world-stories-next-doc.md](world-stories-next-doc.md).
 
 ## What it does
@@ -210,7 +211,7 @@ Mantella asks about these people before the next step. If one of them turns out 
 
 **People who only appear during a quest.** About 60 characters of the original game are hidden at the beginning. For half of them, the game can always say whether they have appeared. For the other half, it only knows this while the player is near them. So Mantella has a short fixed list of these people, and leaves them out until the game has reported them as present once.
 
-**Children are not in stories yet.** They should be able to have their own stories, but first we need strict rules for them. How this works is still open (see [world-stories-next-doc.md](world-stories-next-doc.md#how-can-children-be-in-stories)). Until then, they are never drawn, and a version in which a child takes part is left out. The language model also gets the names of the children in this hold among the people who cannot take part.
+**Children are not in stories yet.** They should be able to have their own stories. How this works is still open (see [world-stories-next-doc.md](world-stories-next-doc.md#how-can-children-be-in-stories)). Until then, they are never drawn, and a version in which a child takes part is left out. The language model also gets the names of the children in this hold among the people who cannot take part.
 
 **Teenagers count as children.** The game treats them as adults, so its answer is not enough. For example, the bio of Julienne Lylvieve calls her "an adolescent girl", but in the game she is an ordinary grown woman. The original game has about fifteen such people, and a few mods have some too. Mantella recognizes everybody under eighteen in three ways, and one of them is enough:
 
@@ -550,7 +551,7 @@ The story itself decides how many steps it has, within limits:
 - **From step 3 on,** the language model also ends it when the matter is really settled, or when another step would only repeat what has already happened.
 - **The last possible step is always the ending,** if the story has not ended before. At the start, this is step 6. The player can change it with **Most Steps per Story**. This document always speaks of step 6. Mantella leaves out a version in which the story goes on.
 
-Each of the three versions says whether the story ends with it. So from step 3 on, one version can be an ending while the other two go on. The version that the judge picks decides.
+Each of the three versions says whether the story goes on or ends with it. It does not say whether the goal was reached, because Mantella does nothing with that. The text of the ending says it. So from step 3 on, one version can be an ending while the other two go on. The version that the judge picks decides.
 
 A number that is drawn at the beginning would have nothing to do with the story. A small matter would be stretched, and a complicated one cut off.
 
@@ -565,15 +566,22 @@ The ending must answer one more question: what stays behind? This can be a grudg
 
 ### The time between steps
 
-Between two steps there are one or two days in the game. Mantella draws the number at random as soon as a step has been written, and each number is equally likely. The player can change the shortest and the longest time on the World tab.
+Between two steps there are one to five days in the game. The player can change the shortest and the longest time on the World tab.
 
-| Story | Days in the game | On average |
-| --- | --- | --- |
-| Three steps | 2 to 4 | 3 |
-| Five steps | 4 to 8 | 6 |
-| Six steps, the most | 5 to 10 | 7 to 8 |
+1. **The writer knows both numbers.** Its versions can say "tomorrow" or "in three days", but not "next month".
+2. **The judge picks a version and decides on the day.** If the version says "in three days", the next step happens three days later. If it says nothing about time, the judge chooses what fits the story.
 
-**The player can also set the shortest time to zero.** If Mantella then draws zero, the next step happens on the same day. The game only sends its message once a day, so Mantella writes this step right after the one before, in the same daily check. The people in it then remember both. The player cannot change anything between these two steps. This is why the shortest time is one day at the start.
+This needs no additional request. If the judge names a number outside of the two, Mantella takes the nearest one that is allowed. If it names none, Mantella draws the number at random. It also does this whenever the judge was not asked: after the player has talked to somebody who waited for them, and after later steps were deleted. If somebody has agreed with the player on a day to meet, the next step can also wait for that day (see [world-stories-player-doc.md](world-stories-player-doc.md#when-they-wait-and-for-how-long)).
+
+The step can happen later than on its day, for example while people wait for the player, or if the player sleeps or travels past the day. The request for the next step says how many days have really gone by.
+
+| Story | Days in the game |
+| --- | --- |
+| Three steps | 2 to 10 |
+| Five steps | 4 to 20 |
+| Six steps, the most | 5 to 25 |
+
+**The player can also set the shortest time to zero.** If the judge then chooses zero, the next step happens on the same day. The game only sends its message once a day, so Mantella writes this step right after the one before, in the same daily check. The people in it then remember both. The player cannot change anything between these two steps. This is why the shortest time is one day at the start.
 
 ### Picking the best step
 
@@ -581,13 +589,43 @@ It works in the same way as for a new story. The writer invents three different 
 
 - Every field is filled in, and at least one person takes part.
 - Everybody on the list of people exists in the player's game and can be in a story. This is also how Mantella notices who is new. If the text mentions somebody who is not on the list, Mantella does not notice it.
-- In step 6, the story ends, and the answer says whether the goal was reached.
+- In step 6, the story ends.
 
 A version that does not pass is left out. The judge then picks the best of the others, fixes it, and writes the memories. If only one version is left, the judge still gets it, because somebody has to do the other two tasks.
 
 After that, Mantella checks the answer of the judge: it has to name a version that exists, the fixed version has to pass the same checks as before, and everybody on the list of people of this version needs an entry for their memories. Entries for anybody else are ignored. A new story has no such list, because some people only appear later. There, the main person needs an entry, and the others can have one.
 
 If none of the three versions passes, or if the answer of the judge cannot be used, this request is sent once more with the reason. If that fails too, Mantella tries again in the next daily check, and the step happens a day later. Nothing is added to anybody's memories before the judge has picked a version.
+
+### Family names that the AI adds
+
+Some people have only one name in Mantella's list, such as Tiffany. If her bio says that she belongs to the Battle-Borns, the AI sometimes calls her "Tiffany Battle-Born". Mantella understands whom the AI means:
+
+| The AI writes | In the list | What Mantella does |
+| --- | --- | --- |
+| Tiffany Battle-Born | Tiffany | Takes Tiffany. |
+| Tiffany Battle-Born | Tiffany, and also a Tiffany Battle-Born | Takes Tiffany Battle-Born. The exact name always comes first. |
+| Tiffany Battle-Born | Tiffany Gray-Mane | Doesn't take her. She has another family name, so somebody else could be meant. |
+| Tiffany Battle-Born | Two people called Tiffany | Takes neither of them, because it is not clear who is meant. |
+
+This only works for people whose bios the AI was given in the same request. It is the same for World Events.
+
+**The same goes for the corrections of the judge.** "Tiffany Battle-Born" and only a first name, such as "Olfina" instead of "Olfina Gray-Mane", are understood there too. What Mantella saves is always the name from its list.
+
+### Titles in front of a name
+
+Mantella's list has some people with their title, such as "Jarl Elisif the Fair", and others without it, such as "Balgruuf the Greater". The AI can't know which. So if Mantella finds nobody with a name, it looks again without titles, in the answer and in its list:
+
+| The AI writes | In the list | What Mantella does |
+| --- | --- | --- |
+| Jarl Balgruuf the Greater | Balgruuf the Greater | Takes him. |
+| Ulfric Stormcloak | Jarl Ulfric Stormcloak | Takes him. |
+| Jarl Balgruuf | Balgruuf the Greater | Takes him. A Jarl is also understood by the first name, if only one person has it. |
+| Jarl Idgrod | Idgrod Ravencrone and Idgrod the Younger | Takes neither of them, because it is not clear who is meant. |
+| Commander Caius | Commander Caius | Takes him. The exact name always comes first. |
+| Captain Olfina | Olfina Gray-Mane | Only takes her if the AI was given her bio. Otherwise, it may have made up a captain. |
+
+This works for everybody in the list, not only for those whose bios the AI was given. It is the same for World Events.
 
 ### The judge fixes what it picks
 
@@ -600,7 +638,7 @@ The best of three versions can still have loopholes. This is an example from the
 So the judge fixes the version that it has picked. It already knows some of the problems from its list of pros and cons. It first lists what is wrong, and then changes only that. The list comes first because a language model that is simply asked to improve a text tends to reword all of it.
 
 - **What it may do:** explain something, such as why somebody has come to a place, or change a detail. In the example, Mabrelle could use her own live stream from Day 53 instead. Everybody has seen it, and in it, Mikael waves the pages at the camera.
-- **What it may not do:** rewrite the core plot, or change who takes part. The prompt asks for small changes only. Mantella checks that the people are the same, and that an ending stays an ending. It cannot check whether a failure has become a success.
+- **What it may not do:** rewrite the core plot, or change who takes part. The prompt asks for small changes only. Mantella checks that the people are the same. Whether the story ends is up to the writer: if the judge changes it, Mantella ignores that. It cannot check whether a failure has become a success.
 - **Earlier steps stay as they are,** because people already remember them. The judge may not claim afterwards that something happened in them. This matters most, because inventing something is the easiest way to close a loophole, and it is how the recording got into the story.
 - **Loose ends are only a problem in the ending.** Before that, they give the next step something to work with.
 
@@ -801,7 +839,15 @@ Before each step, Mantella asks the game about everybody in the story. If somebo
 
 There are three prompts: two for the writer, and one for the judge. They describe what a story needs, but suggest no ideas for it, because a language model tends to copy every idea it is given. Earlier versions have been tried out with complete stories (see "Stage two" in the plan). Words in curly brackets are filled in by Mantella. Headings that begin with ## separate the parts of a prompt.
 
-A request has two parts. The first part is the prompt, which the player can edit. The second part is the answer format, which Mantella always adds after it. It is not part of the prompt, so that a player who edits the prompt cannot break it by accident. Both parts are shown below for each of the three requests.
+**The newest texts are in [world-stories-player-doc.md](world-stories-player-doc.md#the-texts-of-the-prompts).** Those below are the ones from the first trials, before the player had a part in the stories, before the judge chose the day, before a story only went on or ended, and before Your Idea. They are kept because the results in "The plan" belong to them.
+
+A request has two parts: the prompt, and the answer format, which tells the language model which fields to fill in and what belongs in each of them. The player can edit both on the Prompts tab. Each prompt is followed there by its answer format, for example "World Stories: Judge Answer Format" after "World Stories: Judge Prompt". It works like any other prompt: it has a preview, can be set back to the built-in text, and can be different in each prompt profile.
+
+- **The explanations** in the fields and the sentences at the top can be changed, for example to get longer memories.
+- **The names of the fields** have to stay, such as `memories`, because Mantella looks for them in the answer. If one is missing from the text, Mantella refuses to use it and says which one, as it does with an unknown variable in a prompt.
+- **The field `pros_and_cons` can be deleted.** The language model only uses it to think, and Mantella does not need it.
+- **New fields do no harm.** Mantella ignores them.
+- **Conditions work here too.** The Judge Prompt and its answer format know `new_story`, which is true when the story is just beginning, so the judge picks its first step. The prompt and the answer format of Who Waits for You know `story_is_over`. Three more belong to Your Idea (see "The conditions in the prompts").
 
 **The description of the world is not part of the prompts that come with Mantella.** The part "About the World" below describes a Skyrim with a portal to our time, and belongs to one player's own prompts. It is shown here because all trials used it. In the prompts that come with Mantella, this part is missing, and the stories take place in the normal Skyrim. Players who have changed their world write it into their own version of the prompts. They can also use a shared section there, such as `{world_lore}`.
 
@@ -976,7 +1022,7 @@ Approximately 200 years ago, a catastrophic but non-destructive magical event kn
 === END OF WORLD LORE ===
 ```
 
-In place of `{changes}`, Mantella says who has died or is traveling with the player since the last step, below the heading "Who Is Not There Any More". Normally, this is empty.
+In place of `{changes}`, Mantella puts what people in the story have learned since the last step (see [world-stories-player-doc.md](world-stories-player-doc.md#what-is-new-since-the-last-step)), and who has died or is traveling with the player, below the heading "Who Is Not There Any More". If there is nothing of this, it is empty.
 
 In place of `{last_step}`, Mantella puts the number from the setting Most Steps per Story, 6 at the start. If the player has pressed **End This Story**, it puts the number of this step instead.
 
@@ -1068,7 +1114,7 @@ Approximately 200 years ago, a catastrophic but non-destructive magical event kn
 
 In place of `{task}`, Mantella puts "a new story about Idolaf Battle-Born, each with its first step", or "step 4 of the story below, which happens on Day 49, 3 days after the last step", with the real name and numbers. The judge needs the days to notice when something could not have happened in that time. For a later step, the planned result follows in brackets, for example `(planned result: "The attempt fails, and the situation becomes worse or more difficult.")`, so that the judge notices when a failure reads like a success. In step 6, there is no planned result.
 
-In place of `{story_so_far}`, Mantella puts the form of the story and all steps so far, below the smaller headings "The Story" and "What Has Happened So Far". If somebody has died or is traveling with the player, the text of `{changes}` follows, so that the judge knows it as well. For a new story, it puts "Nothing yet. This is a new story."
+In place of `{story_so_far}`, Mantella puts the form of the story and all steps so far, below the smaller headings "The Story" and "What Has Happened So Far". The text of `{changes}` follows, if there is any, so that the judge knows it as well. For a new story, it puts "Nothing yet. This is a new story."
 
 In place of `{versions}`, Mantella puts the versions that have passed its checks, in random order and with the numbers 1, 2 and 3. Each one is shown with the names of its fields, because the judge uses these names when it fixes something.
 
@@ -1109,14 +1155,14 @@ In place of `{reason}`, Mantella puts one sentence for each check that failed, f
 ### What Mantella fills in
 
 - **`{main_person}`:** the name of the person whom Mantella has drawn as the main person.
-- **`{main_person_bio}`, `{people}` and `{possible_new_people}`:** the name of each person as a heading. Below it come the whole bio and everything the person remembers, just as Mantella sends them in a conversation. So they already contain what has changed through quests, the person's conversations, and what they have been through in stories. There is one difference: every memory shows its day, if it was saved with one, such as `[Day 44]`. In a conversation, only the newest one does, unless the player has changed this. The writer needs the days to see what has happened since the last step. In the request for the next step, `{people}` is everybody who has been part of the story so far, which means everybody who has an entry for their memories from it, or is in the form. In the request for the judge, it is everybody who has been part of the story so far, and everybody who takes part in one of the versions. Headings inside a bio are made smaller, so that they are not mistaken for a new part of the prompt. If the player has chosen sections of bios that Mantella should leave out, under "Bio Sections to Exclude", they are left out here as well.
+- **`{main_person_bio}`, `{people}` and `{possible_new_people}`:** the name of each person as a heading. Below it come the whole bio and everything the person remembers, just as Mantella sends them in a conversation. Only what people in the story have remembered since the last step is in `{changes}` instead. So they already contain what has changed through quests, the person's conversations, and what they have been through in stories. There is one difference: every memory shows its day, if it was saved with one, such as `[Day 44]`. In a conversation, only the newest one does, unless the player has changed this. The writer needs the days to see what has happened since the last step. In the request for the next step, `{people}` is everybody who has been part of the story so far, which means everybody who has an entry for their memories from it, or is in the form. In the request for the judge, it is everybody who has been part of the story so far, and everybody who takes part in one of the versions. Headings inside a bio are made smaller, so that they are not mistaken for a new part of the prompt. If the player has chosen sections of bios that Mantella should leave out, under "Bio Sections to Exclude", they are left out here as well.
 - **`{story}`:** the form with its names, as shown under "What the language model has to answer". The first step is left out, because it is already part of `{steps}`.
 - **`{steps}`:** for each step, its day, how it turned out, and what happened.
 - **`{unavailable_people}`:** people who are traveling with the player, and people who are part of another running story. From the hold of the story, also those of whom Mantella knows that they are dead or children, and those on the list People to Leave Out.
 - **`{most_people}`:** the number from the setting People Suggested for a New Story, 7 at the start. If fewer were drawn, it stays the same, because the prompt says "up to".
 - **`{drives}`:** the name and the sentence of each of the three drives, one per line.
 - **`{step_number}`, `{this_day}`, `{last_day}` and `{days_since}`:** the number of this step, its day, the day of the last step, and the days between them.
-- **`{shortest}` and `{longest}`:** the two numbers of the setting Shortest and Longest Time Between Steps, 1 and 2 at the start.
+- **`{shortest}` and `{longest}`:** the two numbers of the setting Shortest and Longest Time Between Steps, 1 and 5 at the start.
 - **`{player_name}`:** the name of the player's character.
 - **`{language}`:** the language that is chosen in Mantella's settings, so the memories are written in the language in which the player plays.
 
@@ -1127,7 +1173,7 @@ The settings page gets a new tab called **World**. It contains the settings of W
 | What | Where |
 | --- | --- |
 | The two language models, one for the writer and one for the judge | The Large Language Model tab, with the other language models |
-| The three prompts | The Prompts tab, with the other prompts |
+| The prompts and their answer formats | The Prompts tab, with the other prompts |
 | The buttons that start a story about a character or a tag | The Bio Editor and the Tag Editor |
 | The log | With the other log topics |
 
@@ -1144,7 +1190,7 @@ At the top, the tab shows which playthrough it is about, for example "Ado1". Thi
 | People Suggested for a New Story | 7 | How many people Mantella suggests besides the main person, from 1 to 20. The language model picks those who fit. More people give it more choice, but every one adds a whole bio and their memories to the request. |
 | New People Suggested for Each Step | 4 | How many people from the same hold could join in each later step, from 0 to 20. With 0, only people whom the story already mentions, or whom the language model brings in itself, can join. Each one makes the requests longer as well. |
 | Most Steps per Story | 6 | The last possible step is always the ending. At least 2, with no upper limit. The language model can end a story earlier. Fewer steps make shorter and cheaper stories. With many steps, a story has more room, but may be stretched. A change counts for new stories. |
-| Shortest and Longest Time Between Steps | 1 and 2 days | How many days in the game pass between two steps. With 0 as the shortest time, the next step can happen on the same day. Longer times make the stories slower and cheaper, and leave more time to change them. |
+| Shortest and Longest Time Between Steps | 1 and 5 days | How many days in the game pass between two steps. The judge chooses the day that fits the story, between these two. Whoever already has a saved value keeps it, such as the 2 days that were the longest time before. With 0 as the shortest time, the next step can happen on the same day. Longer times make the stories slower and cheaper, and leave more time to change them. |
 | Pause Between Checks (Real Minutes) | 0, no pause | For players who often skip many days and do not want to pay for every one of them. With 15, for example, at least fifteen minutes on the player's own clock pass between two checks. Days that are skipped in the meantime are checked together afterwards. |
 | People I Want Stories About | Empty | The main person of a new story is drawn from this list, if somebody on it lives in the hold where the player is. |
 | People to Leave Out | Empty | These people are never part of a story. |
@@ -1156,11 +1202,11 @@ At the top, the tab shows which playthrough it is about, for example "Ado1". Thi
 | Setting | What it does |
 | --- | --- |
 | World Stories Writer | Invents the three versions of every new story and every step. |
-| World Stories Judge | Picks the best version, fixes it, and writes what people remember. |
+| World Stories Judge | Picks the best version, fixes it, decides when the next step happens, and writes what people remember. |
 
 Each of them has its own service, model and parameters, like the other language models on this tab. The player can choose the same model for both, or two different ones, for example a creative one for the writer and a careful one for the judge. At the start, both are set to OpenRouter's free model, `openrouter/free`. The trials used other models, so we do not know yet how good its stories are. The answers are long, so the parameters allow 32,000 tokens for an answer at the start.
 
-**The three prompts** are edited on the Prompts tab. They can have several versions and use shared sections, like every other prompt.
+**The prompts** and their answer formats are edited on the Prompts tab. They can have several versions and use shared sections, like every other prompt.
 
 **The drives.** Below the settings is a table with all drives. At the start, it contains the twenty-eight that come with Mantella, and all of them are ticked. Here are four rows of it, after a player has made changes:
 
@@ -1197,11 +1243,11 @@ Below the table, the page shows what the chances mean. For this example: "Of 100
 
 The last possible step of a story, step 6 at the start, does not use this table, because there the language model chooses the ending that follows from the story.
 
-**The list of stories.** Below this table is a list of the stories in this playthrough, both running and finished. Each story shows its title, its main person, the other people, its drive, the tag by which the first suggested people were picked, the hold, where it stands, and how many steps it has. If the main person has no more exact tag, this is the tag of the hold, for example "whiterun_hold (whole hold)". Stories from before the tag was saved show "Not known" there.
+**The list of stories.** Below this table is a list of the stories in this playthrough, both running and finished. Each story shows its title, its main person, the other people, its drive, the tag by which the first suggested people were picked, the hold, where it stands, and how many steps it has. If the main person has no more exact tag, this is the tag of the hold, for example "whiterun_hold (whole hold)". Stories from before the tag was saved show "Not known" there. If exactly the people whom the player selected take part, it says "None". A story that began with an idea shows "Your Idea" instead of a drive.
 
 **The buttons:**
 
-- **Start a Story** creates a new story right away. Mantella draws the people as usual.
+- **Start a Story** creates a new story right away. If the fields above it are empty, Mantella draws the people as usual. With the fields, the player selects who takes part, and can write how the story begins (see "Your Idea").
 - **Write the Next Step** continues the selected story immediately, without waiting until the next step is due. The step happens on the current day in the game, even if this is the same day as the last step.
 - **Write to the End** writes all remaining steps of the selected story right away, for players who want to read the whole story now. It is explained below.
 - **Rewind to This Step** is next to every step in the list. It deletes everything that came after this step, so that the story can go on differently. It is explained below.
@@ -1229,7 +1275,7 @@ Until its last day, the story counts as running, and the people in it cannot be 
 
 **Write This Step Again.** If the player does not like step 4, they can also press this button next to step 4 itself. Mantella deletes step 4 and everything after it, and writes a new step 4 right away. The memories always change with it: the entries of the deleted steps disappear from everybody's memories, and the judge writes new ones for the people in the new step. The player can do this as often as they like, and each time costs two requests. If the day of the step has not come yet, the new step keeps it. Otherwise, it happens on the current day.
 
-Next to the first step, the button invents the whole story again, because everything is built on this step: with the same main person, the same suggested people and the same three drives, but with a new goal and a new beginning. All memories of the old story disappear, and the people in the new first step get new ones.
+Next to the first step, the button invents the whole story again, because everything is built on this step: with the same main person, the same suggested people and the same three drives, but with a new goal and a new beginning. If the story came from an idea of the player, it uses the same idea and the same selected people again. All memories of the old story disappear, and the people in the new first step get new ones.
 
 The rest of this section counts for both buttons.
 
@@ -1265,6 +1311,124 @@ No request is needed for any of this, and Mantella does not check the texts.
 - It also works while World Stories is off. The story then only goes on when the player presses **Write the Next Step** or **Write to the End**. Because Mantella does not ask the game about anybody during this time, it only knows about deaths and followers from before.
 - Mantella must have heard from the game at least once in this playthrough, so that it knows the day. Skyrim does not have to be running. The first step then happens on the last day that Mantella knows of.
 - Mantella uses the saved bio and tags. Changes that are not saved yet are not part of the story.
+
+## Your Idea: starting a story or an event of your own
+
+### What it does
+
+The player writes down how a new story or event begins, and the AI writes the rest. What the player writes is only the **lead**: the very beginning, and not the whole story. It can be about the player or about anything else.
+
+**Why:** the world goes on by itself, and most of it has nothing to do with the player. But from time to time, the player wants something special to happen, such as a story about themselves, and wants to see how it develops. Instead of changing the prompts so that every story is a little more about the player, they can start such a story themselves.
+
+**What stays as it is:** everything that begins by itself. The idea is only for something new. It cannot be used in the middle of a story.
+
+### Where to find it
+
+On the World tab, above **Start a Story** and above **Start an Event**, there are four fields:
+
+| Field | What it does | An example |
+| --- | --- | --- |
+| **Main Person** | Who the story or event is about. The player selects them from a list of all NPCs, the same one as in the Bio Editor, and can type to search in it. | Ysolda |
+| **Other People** | Everybody else who takes part, selected from the same list. Several people can be selected. | Carlotta Valentia, Lydia |
+| **Your Idea** | How the story or event begins | "All three are secretly in love with me, and find out about each other." |
+| **Tag** (optional) | Suggests other people who have this tag to the AI | Whiterun |
+
+**The empty field Your Idea shows a hint:** "Say what the main person has to do with it." It disappears as soon as the player types. The lists of the main person and the tag begin with "(Nobody selected)" and "(No tag)", to take a selection back.
+
+**An idea needs a main person.** The same goes for other people. If all fields are empty, the buttons draw everybody as usual. If only a tag is selected, the main person and the others are drawn from the people with this tag, as with Start a Story with This Tag in the Tag Editor.
+
+**Who takes part in a story or event with an idea:**
+
+| What is selected | Who takes part |
+| --- | --- |
+| A main person and other people | Exactly these people |
+| A main person, other people and a tag | All of these people. The AI can also add others, and gets people with this tag as suggestions. |
+| Only a main person and a tag | The main person, and others whom the AI chooses. It gets people with this tag as suggestions. |
+| Only a main person | The main person, and anybody who fits. Mantella picks a tag as usual. |
+| No main person | Nothing is written. A message asks the player to select one. |
+
+**The tag is only a suggestion:** the AI may also choose somebody without it who fits better. Every story and every event has at least two people. If nobody with the tag can take part and no other people were selected, Mantella picks another tag.
+
+**Without an idea,** the selected people and the tag count in the same way, and the drives are random as usual.
+
+### How it works
+
+**The lead**
+
+- **The AI's job is to keep writing.** It decides what the main person wants, what stands in their way, and what happens next.
+- **The lead can be short or detailed.** Whatever it leaves open is up to the AI.
+- **It can be a situation or something that happens.** If it is only a situation, such as three women who are in love, the AI invents what sets it off.
+- **There are still three versions.** Each one follows the lead as its start, but not word for word, and goes on from there in a different way. The judge picks the best one.
+- **The lead takes the place of the drives,** because random drives could lead away from it.
+
+**The people**
+
+- **Everybody who is selected takes part in the first step** of the story, or in the event. The AI gets their bios and memories.
+- **Mantella does not look for names in the idea.** Whoever should take part has to be selected.
+- **This only counts for the beginning.** In later steps of a story, new people can join, like in every other story.
+- **What the lead says about the player counts.** The AI does not make up anything else that the player does or says.
+
+**Afterwards**
+
+- **A story** develops by itself over the next days, like every other story. The player can still change its course by talking to the people in it.
+- **An event** is told to its end, and is over on the same day.
+- **The World tab shows the lead** with the story or event, and "Your Idea" in the column of the drives. Writing the first step or the event again uses the same people, lead and tag again.
+
+### Two examples
+
+Both were written by hand.
+
+**A story**
+
+1. The player selects Ysolda as the main person, and Carlotta Valentia and Lydia as the other people. They write: "All three are secretly in love with me, and find out about each other." Then they press Start a Story.
+2. After about a minute, the story is there. In its first step, Ysolda sees Carlotta buying a present and guesses for whom it is. Lydia, who is with Carlotta, says a little too much.
+3. The next steps come by themselves on the following days. They depend on what the three do, and on what the player says to them in conversations.
+
+**An event**
+
+1. The player selects Belethor as the main person, writes: "Belethor tries to sell a broken lute," chooses the tag Whiterun, and presses Start an Event.
+2. The AI decides who buys the lute, and what comes of it, with people from Whiterun as suggestions.
+3. The event is over on the same day, and everybody who took part remembers it.
+
+### Corner cases
+
+| What happens | What Mantella does |
+| --- | --- |
+| Somebody who is selected is dead, a child, or already in another story (for an event: in another event on the same day) | Nothing is written. A message says who it is and why, and the fields stay as they are. |
+| Two people with the same name are selected | Nothing is written. A message asks to select only one of them, because the AI can't tell them apart. |
+| The idea names somebody who is not selected | The AI can mention them, but they do not take part in the first step. |
+| Somebody who is selected does not have the tag | They take part anyway. The tag only says whom Mantella suggests to the AI. |
+| The same person is selected as the main person and among the others | They count once, as the main person. |
+| So many people are selected that the request is too long for the model | Nothing is written. A message says so. |
+| A version leaves out somebody who is selected, or brings in somebody else although no tag is selected | It is not used. If this is true for all three, the AI is asked once more, like after other mistakes. |
+| The lead says what the player does, such as "I kiss Ysolda" | It is allowed, because it comes from the player. |
+| The answer of the AI fails | The fields stay as they are, so the player can try again. After a success, they are emptied, unless the player has changed them in the meantime. |
+| The player has changed a prompt, and it has no `{idea}` or no `{selected_people}` | Nothing is written, because the AI would not get the idea. A message says which one is missing, and in which prompt. Without an idea and without other people, the prompt works as before. |
+
+### The conditions in the prompts
+
+**The idea is part of the normal prompts on the Prompts tab,** so players can read and change it there. It stands between conditions, like the situations in other prompts. Without an idea and without other people selected, the AI gets the prompt as if these parts were not there.
+
+There are three new conditions, and two new variables:
+
+| Condition | True when |
+| --- | --- |
+| `player_idea` | The player wrote an idea |
+| `people_selected` | The player selected other people besides the main person |
+| `only_selected_people` | The player selected other people and no tag, so nobody else can take part |
+
+| Variable | What it is |
+| --- | --- |
+| `{idea}` | What the player wrote |
+| `{selected_people}` | The names of the main person and the other people whom the player selected |
+
+**Only the requests that create the story or event get the lead:** the one to the writer, and the one to the judge who picks from the three versions. The writer and the judge of all later steps do not get it. They only know it as part of what the story is about and what has happened so far. That is why the Next Step Prompt has no conditions.
+
+**The whole New Story Prompt and the whole Judge Prompt, with these conditions,** are in [world-stories-player-doc.md](world-stories-player-doc.md#the-texts-of-the-prompts). The judge of a later step has the same prompt, but there, `player_idea` is never true.
+
+**The two prompts of World Events** have the same conditions in the same places (see [world-events-doc.md](world-events-doc.md#the-prompts)). The New Event Prompt normally says that the player should not be involved. With an idea, this sentence is left out, because the idea can be about the player.
+
+**The answer formats** use `player_idea` too. With an idea, the writer is not asked for a drive, and the judge only reads "The people stay the same" instead of "The drive and the people stay the same".
 
 ## What it costs
 
@@ -1409,6 +1573,26 @@ We build:
 
 This is built, and the first stories have begun in the game. Next, we play. We check above all whether the new questions to the game work, also for people who are far away, whether the game stays as fast as before, and whether the stories survive older saves, sleeping, and long journeys. After this stage, the feature can be released.
 
+### The newest texts, tried without the game
+
+On December 28 and 29, 2026, we tried the texts that Mantella has now, with GLM 5.3 Flash:
+
+- **New stories:** all 30 versions from GLM could be used. With an idea, the stories followed it, with exactly the selected people. An idea without the player left them out.
+- **The next step:** the judge chose 1 to 3 days, and used the time that a story named. No story had an urgent deadline, and nobody moved away.
+- **The ending:** with "goes on" or "ends", none of 24 versions ended too early, and all 6 versions of the last possible step ended the story and settled the goal. With the old answers, two stories by GLM ended much too early, but not when we asked again. So this happens only sometimes, and the new answers may not be what prevents it.
+- **Who wants to talk to the player:** no strangers. With GLM, somebody did in 5 of 8 new stories with people who know the player, sometimes for a weak reason, such as to complain about a toll.
+- **The beginning in the memories:** GLM used to leave it out of many memories, so somebody could not say where they had found something. "Begin with what has just happened" did not help enough: the main person remembered the beginning in only 6 of 17 tests. "Begin with what just_happened says" worked in all 11 tests, on versions where the other words had worked only once. Nobody remembered a beginning that they could not know about. More of these memories say "he" or "she" before the name. If just_happened tells two scenes, this morning and the evening before, the second one was often still missing. So the line now says "everything just_happened says, as far as this person was there or knows about it". In "The Scryer's Debt", the main person then remembered the most important parts of the evening in 3 of 3 answers, and before in 2 of 4.
+- **Your Idea in later steps:** all four stories that we continued stayed on the lead, one of them more weakly.
+
+**The same texts with Hy4.1 flash** (high reasoning, at most 30,000 tokens for each answer), stories and events together:
+
+- **Stories and events:** 5 of 14 were lost, because the model used up its whole limit for thinking. All versions of the other nine could be used. The events were settled on the same day.
+- **What they are like:** logical, but dry. Many are about bills, debts and proof, and there is less tension than with GLM.
+- **The price:** one token costs half as much as with GLM, but it thinks so much longer that a story costs more than twice as much.
+- **Not tried:** the next steps, because the test had reached its cost limit.
+
+What the tests have shown about people who wait for the player is in [world-stories-player-doc.md](world-stories-player-doc.md#what-the-tests-have-shown-and-what-is-still-open), and about events in [world-events-doc.md](world-events-doc.md#what-the-trials-showed).
+
 ### After that: the player in the stories
 
 This is built too, and has its own document: [world-stories-player-doc.md](world-stories-player-doc.md).
@@ -1445,19 +1629,49 @@ This section describes the code as it was written on December 27, 2026. File nam
 - **Writing at the same time.** Saving a conversation and adding an entry can change the same file, for example when somebody shares the conversation with a person who was not in it. `memory_files_lock` allows only one of them at a time. It is held while a file is read and written, and never during a request. A shortened text is thrown away if the file has changed in the meantime.
 - **The order of memories.** Memories are sorted by real time, not by game time. A step therefore needs a real time as well. An entry receives the current real time when it is written. A step is then sorted after the summaries that were written before it, which is correct.
 - **Do not use dynamic events for this.** They are shown as "New developments since last meeting" for everybody with the tag, which does not fit private knowledge.
-- **Requests that expect a form.** `src/conversation/npc_event.py` is the pattern to follow: a prompt that can be edited, a reply format added by the program (`EVENT_REPLY_FORMAT`), a tolerant reader (`read_event_json()`), and unknown names that are dropped. The answer formats under "The prompts" are sent like `EVENT_REPLY_FORMAT`: the prompt is the system message, and the format is the user message after it. The prompt is filled first, and the bios last, as in `request_event()`, so that text in a bio that looks like a variable is left alone. After a rejection, the rejected answer and the text about the reason follow in the same message thread.
+- **Requests that expect a form.** `src/conversation/npc_event.py` is the pattern to follow: a prompt that can be edited, a reply format added by the program (`EVENT_REPLY_FORMAT`), a tolerant reader (`read_event_json()`), and unknown names that are dropped. The answer formats are sent like `EVENT_REPLY_FORMAT`: the prompt is the system message, and the format is the user message after it. Unlike `EVENT_REPLY_FORMAT`, they are settings. The prompt is filled first, and the bios last, as in `request_event()`, so that text in a bio that looks like a variable is left alone. After a rejection, the rejected answer and the text about the reason follow in the same message thread.
 - **The bios.** `expand_bio_with_tags()` adds the texts of the tags, and `apply_bio_section_filter()` leaves out the sections in `bio_sections_to_exclude`. Conversations only use this filter when the player is part of them (`should_filter_memory_bios()`). World Stories uses it whenever Enable Bio Section Filter is on, because bios can contain sections that do not belong in a story.
 - **Quest updates.** They are part of the text that Mantella already builds for a conversation. With the setting Auto Quest Tag Outcomes on Static, which is the default, `expand_bio_with_tags()` adds them to the bio. With Dynamic, `extract_dynamic_events()` puts them into the timeline of the memories. World Stories uses both functions with the outcomes from `QuestTagTracker.get_outcomes()`, so a request contains the same text as a conversation.
 - **Quests in the daily message.** The reply to the daily message asks for the quest checks if a step is due or a new story is needed. The answers are the same as at the start of a conversation, and `apply_report()` handles them with a moment of its own. While World Stories is off, nothing is asked. During a conversation, nothing is asked either: the player's next line brings the change, and only then the NPCs are told about it. How long the checks take outside of a conversation still has to be measured in the game.
 - **People who were not drawn.** The name in the answer is compared with the names in the bios, without regard to upper and lower case. A version with a name that belongs to several characters, or to nobody, is left out.
 - **Headings inside bios.** Bios that players write often contain headings with ##. They get two more # signs before they are sent.
 - **The versions.** Mantella shuffles them before the request for the judge, and remembers which number belongs to which version. Versions that were not picked are only written to the log.
-- **The fixed version.** Mantella copies the picked version, replaces the fields that are in `fixed_version`, and runs `StoryChecker` on the result. Rejected are: a field name that the version does not have, a changed `drive` or `people`, other names in `others`, and a `story_status` that changes between going on and ending. The list of problems and the original text are only written to the log.
+- **The fixed version.** Mantella copies the picked version, replaces the fields that are in `fixed_version`, and runs `StoryChecker` on the result. Rejected are: a field name that the version does not have, a changed `drive` or `people`, and other names in `others`. A `story_status` in it is ignored, so an unnecessary field costs no second request. The list of problems and the original text are only written to the log.
 - **The settings for the language model.** `ConfigLoader.__read_memory_task_llm_settings()` and `GameStateManager.__get_npc_event_client()` show how a feature gets its own service, model, parameters and model profile. Two entries in `memory_tasks`, `world_stories_writer` and `world_stories_judge`, both without the option for the summary model, like `npc_event`. Their default parameters get `"max_tokens": 32000`, because the usual 5,000 are too little for three stories and the thinking of the model: the trials used 20,000 and later 32,000. A model profile replaces these parameters. Unlike summaries and private thoughts, World Stories uses the enabled profiles of its model, by their weights (`picks_enabled_profile`), and picks one for every new story and every step. `ReplyEnd` in `src/llm/reply_end.py` says how a reply ended, and `StoryRequest` turns it into the reason for an empty answer. `StoryWriter` and `StoryJudge` each receive their own client. The limit for the length of a request is that of the model to which it goes. All trials so far used one model for both roles.
 - **The World tab.** A new `ConfigValueGroup` in `src/config/mantella_config_value_definitions_new.py` for the settings, and a class of its own in `src/ui/` for the tables, the list of stories and the buttons, as `tag_editor_page.py` does for the Tag Editor. The three prompts are registered as prompt types of the `PromptProfileManager`, so the Prompts tab shows them, with profiles and shared sections. The playthrough comes from `pick_world_id()`.
 - **The days of the memories.** `shape_day_stamps()` decides which memories show their day, and its settings only keep the newest one at the start. World Stories calls it with `show=True`, `count_days=True` and `latest_only=False`.
 - **Requests that are too long.** `request_event()` drops the oldest lines of the conversation until the request fits. World Stories counts the tokens in the same way, and drops people who are only suggested.
-- **Names that the language model shortens.** If an answer says "Idolaf" instead of "Idolaf Battle-Born", the name is first looked up among the people whose bios were in the request. It counts if exactly one of them has this first name. To find people whom a story mentions, Mantella looks for full names, and for first names that only one person in this hold has.
+- **Names that the language model shortens or makes longer.** `has_added_family_name()` in `story.py` is the rule for an added family name: the name in the list is a single word, the answer begins with exactly this word, and the next word starts with a capital letter. So "Tiffany and Cole" or "Tiffany the singer" are not taken for Tiffany. It comes last, after the exact name and the first name, and only counts if it fits exactly one person whose bio was in the request. `find_by_name()` in `story_people.py` and `name_reader()` in `story_checker.py` use it, also for the judge's corrections. The tests are in `test_family_names.py`. If all of this finds nobody, both functions try again with `without_title()` in `story.py` on both names. `find_by_name()` then also looks through the whole list, and `is_jarl_by_first_name()` lets "Jarl Balgruuf" be found there by the first name. The tests are in `test_titles.py`. If an answer says "Idolaf" instead of "Idolaf Battle-Born", the name is first looked up among the people whose bios were in the request. It counts if exactly one of them has this first name. To find people whom a story mentions, Mantella looks for full names, and for first names that only one person in this hold has.
+
+### The day of the next step
+
+- **The answer.** `StoryChecker.check_verdict()` reads `days_until_next_step` with `DaysAllowed`, also if the number comes as text. Nothing in this field makes an answer unusable. Only `StoryJudge` passes a `DaysAllowed`, so World Events ignore the field.
+- **Where it is used.** `StoryTeller.__days_until_next()`, in both places that set `next_step_day` after a verdict. `StoryDice.days_until_next()` stays for an answer without a number, and wherever there is no verdict.
+
+### The answer formats
+
+- **Six settings,** such as `world_stories_judge_format`, each directly after its prompt. The built-in texts are in `world_story_prompts.py` and `world_event_prompts.py`, together with the names of the fields that each one needs (`JUDGE_FIELDS` and so on).
+- **Braces.** In an answer format, only a single word between braces is a variable (`PromptDefinitions.ANSWER_FORMAT_VARIABLE_RE`), because the text is JSON with braces of its own.
+- **The names of the fields.** `PromptDefinitions.find_missing_field()` looks for each one with its quotation marks, in the text for every combination of its conditions (`every_version()` in `prompt_conditions.py`). The Prompts tab, the prompt profiles and `resolve_prompt()` all use it, so a broken text never reaches a language model.
+- **Filling them.** `PromptWithFormat` in `story_requests.py` names the two settings of a request. `StoryRequest` fills the answer format with the same variables and conditions as the prompt. It stays a message of its own.
+- **The conditions.** `StoryJudge.pick_story()` sets `new_story`, and `pick_step()` does not. So it is also true when the first step is written again.
+- **Whether a story ends.** `ENDS` in `story.py`. `ENDINGS` also has the two old values, for saved stories. `read_status()` only takes "goes on" and "ends".
+- **The label.** `form_text()` writes "What has happened:" before `just_happened`, because it is only used in requests after the first step, when the beginning may be days ago. The World tab still says "What has just happened".
+
+The tests are in `tests/world_stories/test_answer_formats.py`, also for World Events.
+
+### Your Idea
+
+- **From the fields to the request.** `StartFields` in `src/ui/world_start_fields.py` has the four fields for both features. `build_labels_and_map()` in `src/ui/npc_labels.py` makes the labels of the lists, also for the Bio Editor, so two people with the same name can be told apart there. `start_story()` and `start_event()` pass everything to `_start()` and `__draw_beginning()` in `daily_work.py`.
+- **`PlayerChoice`** in `player_choice.py` is what the player chose: the idea, the people besides the main person, and whether others may join. It knows which conditions of the prompts are true, the texts for `{idea}` and `{selected_people}`, and what is wrong with a version. Without anything in it, everything is as for a story that begins by itself.
+- **The selected people** always stay in the request, also when suggested people are left out because it is too long. `{most_people}` counts them too.
+- **Checking the versions.** Somebody who is selected has to be among the others, and has to be named in the text of the first step or of the event, also with only a part of their name. This second check only counts if the text names the main person, because otherwise it writes names in another way, for example with other letters.
+- **Without drives,** the field `drive` is not needed in the answer format while `player_idea` is true (`FIELDS_NOT_NEEDED` in `prompt_definitions.py`). `StoryWriter` then doesn't check that each version has a drive of its own, and nothing is added to the drives that were used.
+- **A changed prompt** without `{idea}` or `{selected_people}` is refused by `StoryRequest` before anything is sent, but only if the variable is needed for this request.
+- **What the player wrote** is a text and not a value, so braces in it are left alone.
+- **What is saved.** Stories and events have `idea`, `selected` and `may_others_join`. Writing the first step or the event again uses them.
+
+The tests are in `tests/world_stories/test_your_idea.py`, also for World Events, and in `tests/ui/test_world_start_fields.py`. They also check that the prompts without an idea are the same as if the conditions were not there.
 
 ### Files that are saved
 
@@ -1467,7 +1681,7 @@ The entries in the memories are found by their mark, with the number of the stor
 
 The file also keeps the hold from the last daily check, to recognize when the player has stayed in the same one.
 
-Each story keeps its identifier, title, drive, state, the hold in which it takes place, the number of its last possible step, the day on which the next step is due, the real time of its creation, main person, what has just happened, goal, reason, what is lost by failing, the obstacle, why there is no easy way out, the other people (each with what they want and their part in the story), steps, and whether the goal was reached. It also keeps the day on which it ended. If it ended because the main person died, and an older save from before that day is loaded, it is running again. Each step keeps its day, the result of the dice, why it happens now, what happened, and the entry for the memories of each person.
+Each story keeps its identifier, title, drive, state, the hold in which it takes place, the number of its last possible step, the day on which the next step is due, the real time of its creation, main person, what has just happened, goal, reason, what is lost by failing, the obstacle, why there is no easy way out, the other people (each with what they want and their part in the story), and steps. The last step is marked as the ending. Stories from before December 29, 2026 also say whether the goal was reached. It also keeps the day on which it ended. If it ended because the main person died, and an older save from before that day is loaded, it is running again. Each step keeps its day, the result of the dice, why it happens now, what happened, and the entry for the memories of each person.
 
 People are stored with their reference identifier and their name, and both are always compared. After `utils.mask_load_order()`, the identifier alone is not enough: characters from different mods often have the same one. In the playthrough I looked at, five different people shared `000802`. The names of the memory folders already contain both. `utils.mask_load_order()` has to be applied, as `load_character()` does, because the first part of the identifier changes with the player's list of mods. Of the 3,224 entries in the character file, 973 have no reference identifier. For those, the name has to be enough, and names that occur more than once are left out.
 
@@ -1529,6 +1743,8 @@ The folder `src/world_stories/` has one class for each task, so that each can be
 | `NamesInGame` | What the game calls people, if it differs from the character list |
 | `StoryKeeper` | Keeps the stories and the memories in step with each other: older saves, conversations, waiting entries |
 | `StoryEditor` | The changes the player makes on the World tab |
+| `PlayerChoice` | What the player chose for a story they start themselves |
+| `WaitingQuestion` | Asks who waits for the player, and on which day (see [world-stories-player-doc.md](world-stories-player-doc.md#for-developers)) |
 | `WorldStories` | Runs the order described under "What happens in each daily check, in order", one job after the other on a background thread |
 
 ### Tests
@@ -1555,8 +1771,8 @@ They are in `tests/world_stories/` and `tests/ui/test_world_stories_page.py`. `s
 - With an empty `fixed_version`, the picked version is used unchanged.
 - An answer from the judge in which the pros and cons of a version are missing is still used. They are only written to the log.
 - The saved story, and every later request, contain the fixed version and not the original one.
-- An answer from the judge is rejected if the fixed version changes the drive or the people, turns an ending into a step that goes on or the other way round, has an unknown field, or fails one of the checks for versions.
-- The judge can change "goal reached" to "goal not reached", and the other way round.
+- An answer from the judge is rejected if the fixed version changes the drive or the people, has an unknown field, or fails one of the checks for versions.
+- The judge cannot change whether a story goes on or ends.
 - The request for the judge contains the day of this step, and the number of days since the last one.
 - The bio and the memories of a person in a request are the same text as in a conversation, except for the size of the headings and the days of the memories, which are always there. A quest update is in them for exactly those people who have its tag.
 - A heading inside a bio never has the same size as a heading of the prompt.
@@ -1633,7 +1849,7 @@ They are in `tests/world_stories/` and `tests/ui/test_world_stories_page.py`. `s
 - An answer from the judge with a missing field other than the pros and cons, or with the number of a version that does not exist, is rejected.
 - If no version passes, or the answer of the judge cannot be used, this request is sent once more with the reason, and never a second time.
 - Requests for new stories and steps go to the model of the writer, and requests for picking a version go to the model of the judge, also when the two are different.
-- The answer format is part of every request, also when the player has changed the prompt.
+- The answer format is part of every request, also when the player has changed the prompt. If the player has changed the answer format, the changed one is sent. One without a needed field costs no request, and the World tab says which field it is.
 - A section that the player has excluded from bios is in no request.
 - In step 6, a version that does not say that the story is over is left out.
 - A story ends when the answer says that it is over, in any step, and never has more steps than the setting allowed when it began.
@@ -1656,7 +1872,7 @@ They are in `tests/world_stories/` and `tests/ui/test_world_stories_page.py`. `s
 - A check that waited for a conversation never runs after a newer one.
 - After thirty days have passed at once, only the step that was due is written in each story, and it has the current day.
 - If zero days are drawn, the next step is written in the same check and gets the same day. With the same numbers, a story moves by the same number of steps after one day and after thirty.
-- The day of the next step is never outside the two numbers in the setting, and the shortest time can never be longer than the longest.
+- The day of the next step is never outside the two numbers in the setting, whatever the judge answers, and the shortest time can never be longer than the longest.
 - Days that arrive one after another each get a check, however little real time passes between them. If several arrive while a check is running, one check follows, for the newest day.
 - With a pause of fifteen minutes, twenty days in five real minutes lead to two checks: one at once, and one for the newest day when the pause is over. The buttons work during the pause.
 - A step gets the day on which its answer arrives.

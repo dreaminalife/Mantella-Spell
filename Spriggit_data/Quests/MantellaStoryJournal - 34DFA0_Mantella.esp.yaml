@@ -1,0 +1,25 @@
+FormKey: 34DFA0:Mantella.esp
+EditorID: MantellaStoryJournal
+VirtualMachineAdapter:
+  Scripts:
+  - Name: MantellaStoryJournal
+    Properties:
+    - MutagenObjectType: ScriptObjectProperty
+      Name: conversation
+      Object: 03D41A:Mantella.esp
+    - MutagenObjectType: ScriptObjectProperty
+      Name: EventInterface
+      Object: 03D41A:Mantella.esp
+    - MutagenObjectType: ScriptObjectProperty
+      Name: mConsts
+      Object: 03D41A:Mantella.esp
+    - MutagenObjectType: ScriptObjectProperty
+      Name: PlayerRef
+      Object: 000014:Skyrim.esm
+  FileName: ''
+Flags:
+- StartGameEnabled
+- 0x10
+- RunOnce
+Priority: 80
+NextAliasID: 0

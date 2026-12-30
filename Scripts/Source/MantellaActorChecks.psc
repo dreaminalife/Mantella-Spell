@@ -159,6 +159,37 @@ bool Function IsBusyReason(string reason) global
     return reason == "in a scene" || reason == "in game dialogue with the player"
 EndFunction
 
+; A bard who sings or plays an instrument, such as Mikael in the Bannered Mare. For the game, each song is a scene
+bool Function IsPerforming(Actor npc) global
+    Scene current = npc.GetCurrentScene()
+    if !current
+        return false
+    endIf
+    Quest owner = current.GetOwningQuest()
+    return owner && (owner == Game.GetFormFromFile(0x00074A55, "Skyrim.esm") || owner == Game.GetFormFromFile(0x0006E53F, "Skyrim.esm")) ; BardSongs and BardSongsInstrumental
+EndFunction
+
+; A bard stops performing, as if the player had asked for it in the game's own dialogue. They begin again by themselves once the player comes
+; into the inn the next time. Only Stop() on the scene doesn't help: the game's script then begins the next song. Other scenes go on, as they
+; can belong to a quest. Returns whether npc was performing
+; waitsUntilOver: at most 2 seconds, and only while no menu is open
+bool Function StopPerforming(Actor npc, bool waitsUntilOver = false) global
+    if !IsPerforming(npc)
+        return false
+    endIf
+    BardSongsScript songs = Game.GetFormFromFile(0x00074A55, "Skyrim.esm") as BardSongsScript
+    if !songs
+        return false
+    endIf
+    songs.StopAllSongs()
+    float waited = 0.0
+    while waitsUntilOver && waited < 2.0 && npc.GetCurrentScene()
+        Utility.Wait(0.1)
+        waited += 0.1
+    endWhile
+    return true
+EndFunction
+
 ; UnavailableReason, with which scene for "in a scene", for the log: "in a scene (scene 0001ABCD of quest MQ101, from Skyrim.esm)".
 ; Slower than UnavailableReason, so only for someone who couldn't join, not for everyone a scan finds
 string Function DescribeUnavailable(Actor npc, bool allowInCombat = false) global

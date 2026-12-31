@@ -194,7 +194,7 @@ After removing all of these, about 977 adults and 38 children with a name of the
 
 **Mantella chooses people by their tags, and then asks the game about them.** The tags say where somebody lives. But they do not say whether this person is dead in the player's game, is traveling with the player, or comes from a mod that is not installed. Only the game knows this. It works like this:
 
-1. Mantella draws ten possible main persons with the raffle, and asks the game about them: Do they exist? Are they alive? Are they children? Do they travel with the player?
+1. Mantella draws ten possible main persons with the raffle, and asks the game about them: Do they exist? Are they alive? Do they travel with the player?
 2. The first of them who can be in a story becomes the main person. If none of the ten can, no story is created on this day, and Mantella draws again in the next daily check.
 3. Mantella then draws the others in the same way. It asks about a few more people than it needs. If Nazeem is dead, the next one takes his place.
 
@@ -210,14 +210,6 @@ With the settings at the start, these are at most a few dozen names, so the game
 Mantella asks about these people before the next step. If one of them turns out to be dead, the story reacts as described in part five.
 
 **People who only appear during a quest.** About 60 characters of the original game are hidden at the beginning. For half of them, the game can always say whether they have appeared. For the other half, it only knows this while the player is near them. So Mantella has a short fixed list of these people, and leaves them out until the game has reported them as present once.
-
-**Children are not in stories yet.** They should be able to have their own stories. How this works is still open (see [world-stories-next-doc.md](world-stories-next-doc.md#how-can-children-be-in-stories)). Until then, they are never drawn, and a version in which a child takes part is left out. The language model also gets the names of the children in this hold among the people who cannot take part.
-
-**Teenagers count as children.** The game treats them as adults, so its answer is not enough. For example, the bio of Julienne Lylvieve calls her "an adolescent girl", but in the game she is an ordinary grown woman. The original game has about fifteen such people, and a few mods have some too. Mantella recognizes everybody under eighteen in three ways, and one of them is enough:
-
-- The game says that they are a child.
-- They have a child's voice.
-- They are on a fixed list that comes with Mantella, which we write by reading the bios. In bios that the player has written, Mantella looks for words such as "teenager", or an age under eighteen.
 
 If something about a character is wrong anyway, the player can add them to the setting **People to Leave Out**.
 
@@ -1158,7 +1150,7 @@ In place of `{reason}`, Mantella puts one sentence for each check that failed, f
 - **`{main_person_bio}`, `{people}` and `{possible_new_people}`:** the name of each person as a heading. Below it come the whole bio and everything the person remembers, just as Mantella sends them in a conversation. Only what people in the story have remembered since the last step is in `{changes}` instead. So they already contain what has changed through quests, the person's conversations, and what they have been through in stories. There is one difference: every memory shows its day, if it was saved with one, such as `[Day 44]`. In a conversation, only the newest one does, unless the player has changed this. The writer needs the days to see what has happened since the last step. In the request for the next step, `{people}` is everybody who has been part of the story so far, which means everybody who has an entry for their memories from it, or is in the form. In the request for the judge, it is everybody who has been part of the story so far, and everybody who takes part in one of the versions. Headings inside a bio are made smaller, so that they are not mistaken for a new part of the prompt. If the player has chosen sections of bios that Mantella should leave out, under "Bio Sections to Exclude", they are left out here as well.
 - **`{story}`:** the form with its names, as shown under "What the language model has to answer". The first step is left out, because it is already part of `{steps}`.
 - **`{steps}`:** for each step, its day, how it turned out, and what happened.
-- **`{unavailable_people}`:** people who are traveling with the player, and people who are part of another running story. From the hold of the story, also those of whom Mantella knows that they are dead or children, and those on the list People to Leave Out.
+- **`{unavailable_people}`:** people who are traveling with the player, and people who are part of another running story. From the hold of the story, also those of whom Mantella knows that they are dead, and those on the list People to Leave Out.
 - **`{most_people}`:** the number from the setting People Suggested for a New Story, 7 at the start. If fewer were drawn, it stays the same, because the prompt says "up to".
 - **`{drives}`:** the name and the sentence of each of the three drives, one per line.
 - **`{step_number}`, `{this_day}`, `{last_day}` and `{days_since}`:** the number of this step, its day, the day of the last step, and the days between them.
@@ -1307,7 +1299,7 @@ No request is needed for any of this, and Mantella does not check the texts.
 - The story can start anywhere, not only in the hold where the player is. The four people who can join each later step come from the hold where the main person lives. If Mantella does not know this hold, it uses the one where the player is.
 - The story starts even if the number set in **Stories at the Same Time** is reached. It counts as one of them, so Mantella creates no new one by itself until there is room again.
 - With the button in the Bio Editor, it does not matter whether this character was the main person of another story in the last thirty days.
-- The usual limits still count: nobody who is dead, a child, traveling with the player, without a bio, already in a running story, or on the list People to Leave Out. If the story cannot start, the page says why, for example "Ysolda is already in a story: The Silver Bowl".
+- The usual limits still count: nobody who is dead, traveling with the player, without a bio, already in a running story, or on the list People to Leave Out. If the story cannot start, the page says why, for example "Ysolda is already in a story: The Silver Bowl".
 - It also works while World Stories is off. The story then only goes on when the player presses **Write the Next Step** or **Write to the End**. Because Mantella does not ask the game about anybody during this time, it only knows about deaths and followers from before.
 - Mantella must have heard from the game at least once in this playthrough, so that it knows the day. Skyrim does not have to be running. The first step then happens on the last day that Mantella knows of.
 - Mantella uses the saved bio and tags. Changes that are not saved yet are not part of the story.
@@ -1394,7 +1386,7 @@ Both were written by hand.
 
 | What happens | What Mantella does |
 | --- | --- |
-| Somebody who is selected is dead, a child, or already in another story (for an event: in another event on the same day) | Nothing is written. A message says who it is and why, and the fields stay as they are. |
+| Somebody who is selected is dead or already in another story (for an event: in another event on the same day) | Nothing is written. A message says who it is and why, and the fields stay as they are. |
 | Two people with the same name are selected | Nothing is written. A message asks to select only one of them, because the AI can't tell them apart. |
 | The idea names somebody who is not selected | The AI can mention them, but they do not take part in the first step. |
 | Somebody who is selected does not have the tag | They take part anyway. The tag only says whom Mantella suggests to the AI. |
@@ -1458,7 +1450,7 @@ World Stories does the opposite. Nobody moves, and all the effort goes into stor
 
 We build:
 
-- the choice of people, with the tags for each hold, the fixed list of teenagers, and the list of people who are hidden at the beginning;
+- the choice of people, with the tags for each hold and the list of people who are hidden at the beginning;
 - the drives, the creation with the first step, and the judge;
 - the file with the stories, and the log;
 - the World tab, with the settings, the table of drives, and the list of stories with **Start a Story** and **Delete This Story**, **Write This Step Again** for the first step, and the texts of a story that can be changed by hand;
@@ -1599,7 +1591,7 @@ This is built too, and has its own document: [world-stories-player-doc.md](world
 
 ## What is not built yet
 
-All plans, ideas for later and open questions are in [world-stories-next-doc.md](world-stories-next-doc.md), also how children could be in stories.
+All plans, ideas for later and open questions are in [world-stories-next-doc.md](world-stories-next-doc.md).
 
 ## For developers
 
@@ -1704,7 +1696,7 @@ The precision is one day. If no save has been loaded, but the day goes back beca
 
 ### Who can be in a story
 
-The numbers in this document come from `data/Skyrim/skyrim_characters.csv`. The rough rules were: the author column is "Bethesda", the species is human, elf, Khajiit or Argonian, the name occurs only once, there is a reference identifier, and the name does not contain a word such as guard, soldier or bandit. The character file has no column that says whether somebody is a child. The voice is a sign for most of them, but at least six entries describe a child without a child's voice, such as Sabir and the street children called "Urchin". The answer of the game covers these, also for characters from mods, but not teenagers, who have an adult race in the game. They are in `data\Skyrim\world_stories\under_eighteen.csv`, written by hand: Ataf, Erik, Fastred, Horm, Hreinn, Hroki, Idgrod the Younger, Illdi, Jervar, Julienne Lylvieve, Kjeld the Younger, Nagrub, Nikulas, Nilsine Shatter-Shield and Sirgar. If one sign says that somebody is under eighteen, no other answer overrules it.
+The numbers in this document come from `data/Skyrim/skyrim_characters.csv`. The rough rules were: the author column is "Bethesda", the species is human, elf, Khajiit or Argonian, the name occurs only once, there is a reference identifier, and the name does not contain a word such as guard, soldier or bandit.
 
 The current bio of a person who is not near the player, including the tags for quests that have already happened, comes from `load_external_character_info()` together with the saved quest outcomes. Stories should use this text rather than the plain bio, so that they know what the player has already changed in the world.
 
@@ -1752,7 +1744,7 @@ The folder `src/world_stories/` has one class for each task, so that each can be
 They are in `tests/world_stories/` and `tests/ui/test_world_stories_page.py`. `story_world.py` holds the made-up world: a few characters, a game that answers questions, and a writer and a judge that read the real prompt and send back an answer in the right form, or a broken one. No test sends a request to a real service. What the add-on does inside the game cannot be tested this way.
 
 - The main person is always the one whom Mantella has drawn.
-- Somebody who was not drawn is accepted if they exist and can be in a story. A version is left out if somebody in it does not exist, is a child, is dead, travels with the player or is in another running story.
+- Somebody who was not drawn is accepted if they exist and can be in a story. A version is left out if somebody in it does not exist, is dead, travels with the player or is in another running story.
 - The bio of somebody who was not drawn is part of the request for the judge.
 - The request for the judge contains only the versions that passed the checks, in random order. The number in the answer always leads back to the right version.
 - The three stories have the three drives that were drawn, each one once.
@@ -1776,8 +1768,7 @@ They are in `tests/world_stories/` and `tests/ui/test_world_stories_page.py`. `s
 - The request for the judge contains the day of this step, and the number of days since the last one.
 - The bio and the memories of a person in a request are the same text as in a conversation, except for the size of the headings and the days of the memories, which are always there. A quest update is in them for exactly those people who have its tag.
 - A heading inside a bio never has the same size as a heading of the prompt.
-- The raffle never draws children, crowds, people who were left out, or people who are already in a story.
-- Somebody under eighteen is never drawn, and a version with them is left out, if only one of the signs says so: the answer of the game, the voice, the fixed list, or the bio that the player has written. This also counts for the buttons, and if the game has never been asked.
+- The raffle never draws crowds, people who were left out, or people who are already in a story.
 - The three tickets after a story end after sixty days.
 - Somebody who was a main person in the last thirty days is only drawn as the main person again if nobody else in the hold can be, and then the one for whom it was the longest time ago.
 - After every check, the World tab says what happened, or why nothing did.
@@ -1791,7 +1782,7 @@ They are in `tests/world_stories/` and `tests/ui/test_world_stories_page.py`. `s
 - When somebody in a story becomes a follower, they do not act in any step until they stop traveling with the player. If it is the main person, the story waits and its place becomes free.
 - A person receives only their own entries.
 - A character is only drawn if they have a bio and the game says that they exist and are alive. Whether the player has talked to them makes no difference.
-- If somebody who was drawn is dead, does not exist, is a child or travels with the player, the next person in the raffle takes their place.
+- If somebody who was drawn is dead, does not exist or travels with the player, the next person in the raffle takes their place.
 - Somebody about whom the game was not asked is judged by its last answer. Without one, people of the original game and people with a bio from the player are accepted, and other characters from mods are not.
 - Somebody on the list of people who are hidden at the beginning is only accepted after the game has reported them as present.
 - Without a message from the game, no story is created by itself. While World Stories is off, the add-on is never asked about anybody.
@@ -1835,7 +1826,7 @@ They are in `tests/world_stories/` and `tests/ui/test_world_stories_page.py`. `s
 - After rewinding, only the plot twists in the steps that stay are counted.
 - Write This Step Again replaces exactly this step and the later ones, in the story and in everybody's memories. Somebody who was only in the old step remembers nothing of it afterwards. If the request fails, the old steps are still there. For the first step, the main person, the suggested people and the drives stay the same.
 - A text that the player has changed is in every later request, and a changed entry is in the memories of this person. Nothing else in the memories changes.
-- A person whom the player adds to a step belongs to the story from then on. Somebody who is under eighteen or in another running story cannot be added.
+- A person whom the player adds to a step belongs to the story from then on. Somebody who is in another running story cannot be added.
 - A story that was over is running again after rewinding, unless somebody from the steps that stay is in another running story.
 - A failed request changes nothing in the saved file.
 - If Mantella is closed while a step is being written, the step is written after the next message from the game, also on the same day.

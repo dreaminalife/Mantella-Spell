@@ -39,10 +39,6 @@ December 30, 2026 · @Yuji
 - **People who really move in every step**, and not only in scenes with the player.
 - **Stories about the player.** For example, Nazeem feels insulted by something the player said, and sets out to ruin the player's reputation in Whiterun. This could be the most exciting kind of story, because it is personal. But the language model might claim that the player did something that never happened, and not every player wants to be schemed against. Today, no story that begins by itself is about the player, and with Your Idea, only the player can start one. Later, this could be a setting of its own that is off at first, with stories that build only on conversations that really took place.
 
-### How can children be in stories?
-
-Children should be able to have their own stories. @Yuji decides how this works. Until then, children and teenagers are not in any story.
-
 ## 9. Small known problems, left as they are
 
 These do little harm:
@@ -50,7 +46,6 @@ These do little harm:
 - **A visit in which the person had no time.** If they were stuck in a fight or in a scene of a quest during the whole visit, the story can still say that the player did not show up.
 - **Staying in the same building for days.** It can then count as the place of a new meeting.
 - **A forgotten memory.** If a memory file is locked by another program at the very moment when a step or an event is written again, that person can lose the new memory.
-- **Adults whom Mantella takes for children.** The check for people under eighteen left out 10 of the 372 characters in one player's own list, although they are adults. One reason is a sentence about somebody's "teenage summers". They are not in any story.
 - **"Tomorrow at midnight".** The AI takes this for the beginning of the next day, and not for its end. So this person waits one night too early.
 - **Days of the week.** Mantella doesn't tell the AI which one it is. If somebody agrees to meet "on Fredas", the AI can't know the day, so they may wait right away.
 - **A search that is not needed.** Mantella looks through all memory files once, even if World Stories and World Events were never turned on.

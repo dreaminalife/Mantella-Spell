@@ -90,7 +90,7 @@ This makes about two events for each day in the game. If the player skips ten da
 
 ## Who can be in an event
 
-Nobody who is dead, a child or a teenager, traveling with the player, in a conversation at that moment, without a bio, or on the list of people to leave out of events. The player is never part of an event. In addition:
+Nobody who is dead, traveling with the player, in a conversation at that moment, without a bio, or on the list of people to leave out of events. The player is never part of an event. In addition:
 
 - **Nobody twice on the same day.** Somebody who has been in an event today cannot be in another event before the next day.
 - **Main persons change.** Whoever was the main person of an event in the last thirty days is only drawn again if nobody else is left.

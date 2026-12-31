@@ -522,8 +522,9 @@ Function WriteText(int story)
     TextOf(story).SetName(text)
 EndFunction
 
+; "in Mantella", so the player can tell the stories from the game's own quests
 Function WriteLine(int story, int i)
-    MantellaQuestChecks.SetObjectiveText(QuestOf(story), FIRST_LINE() + i, "Talk to " + (_people[story * MOST_PEOPLE() + i] as Actor).GetDisplayName())
+    MantellaQuestChecks.SetObjectiveText(QuestOf(story), FIRST_LINE() + i, "Talk to " + (_people[story * MOST_PEOPLE() + i] as Actor).GetDisplayName() + " in Mantella")
 EndFunction
 
 ; After a save was loaded

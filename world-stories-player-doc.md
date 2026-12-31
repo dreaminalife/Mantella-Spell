@@ -273,15 +273,15 @@ People who are waiting at different places get one message for each place. With 
 
 The messages only tell the player about a story when somebody wants to talk to them or waits for them. The player wouldn't notice any other story, unless they look at the World tab or happen to talk to the right person. So **all running stories** are in the journal, and the player can track the people in them.
 
-**Every story is a quest of its own,** in the list with the other quests and not under Miscellaneous. Its name is the title of the story. Below it are a short text and a line for each person:
+**Every story is a quest of its own,** in the list with the other quests and not under Miscellaneous. Its name is the title of the story. Below it are a short text and a line for each person. The lines always end with "in Mantella", so the player can tell the stories from Skyrim's own quests:
 
 > **Idolaf and the Stolen Lute**
 >
 > *Idolaf Battle-Born's lute was gone when he came home last night, and this morning he saw Brenuin with one just like it.*
 >
-> - Talk to Idolaf Battle-Born
-> - Talk to Brenuin
-> - Talk to Ysolda
+> - Talk to Idolaf Battle-Born in Mantella
+> - Talk to Brenuin in Mantella
+> - Talk to Ysolda in Mantella
 
 The meetings are under Miscellaneous.
 
@@ -298,8 +298,8 @@ For example, in step 2:
 >
 > *Brenuin swore in front of the whole market that he won the lute from Ysolda. Idolaf doesn't believe him, and goes to her to find out the truth.*
 >
-> - Talk to Idolaf Battle-Born
-> - Talk to Ysolda
+> - Talk to Idolaf Battle-Born in Mantella
+> - Talk to Ysolda in Mantella
 
 **Each new step replaces the text and the people of the one before.** A step is already over when it appears in the journal. It stays there until the next one comes, whether the player talks to anybody or not. All steps are still on the World tab.
 

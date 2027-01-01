@@ -133,17 +133,18 @@ World Events has its own copy of the settings of World Stories, with the same va
 
 **The language models** are on the Large Language Model tab: **World Events Writer** and **World Events Judge**. Both start with OpenRouter's free model, `openrouter/free`, like those of World Stories. The trials used other models, so we do not know yet how good its events are. Their answers can be up to 35,000 tokens long, because the writer needs room for three whole events and its thinking. In the trials, it used up to 10,700. A model profile with a lower limit cuts the answer off: with 5,000 tokens, the writer had to be asked again.
 
-**One table is used by both:** Your Tags for Each Hold, under Where People Live in the World Stories section. It only says where people live, and this is the same for events and stories.
+**One table is used by both:** Your Tags for Each Hold, on the tab Where People Live inside the World tab. It only says where people live, and this is the same for events and stories.
 
 ## What the player sees
 
-**On the World tab,** World Events has its own section, with its settings, its drives and the list of its events. Each event shows its title, day, main person, the others, drive (or "Your Idea"), hold, and whether it has happened yet. After an older save was loaded, it can still be ahead. The buttons are:
+**On the World tab,** World Events has a tab of its own, **Events**, built like the one for [World Stories](world-stories-doc.md#what-the-player-sees-on-the-world-tab): the switch, the list of its events, and then its settings and drives, folded. In the list, each event shows its title, main person, hold and day, and whether it has not happened yet. After an older save was loaded, it can still be ahead. An open event takes the place of all this and reads like an open story: at the top a panel with its title, the people in it, the hold and the day, then what happens, with what everybody remembers folded under it. The drive (or "Your Idea"), the tag and the other texts are folded under **What the event is about**. The buttons are:
 
-- **Start an Event** makes one right away, in the hold where the player is. Above it are the fields **Main Person**, **Other People**, **Your Idea** and **Tag**, with which the player decides who takes part and how the event begins. They work as for a story, and are described in [Your Idea](world-stories-doc.md#your-idea-starting-a-story-or-an-event-of-your-own). If they are empty, everybody is drawn as usual.
-- **Write This Event Again** replaces it with a new one, with the same main person, suggested people and drives. If it came from an idea of the player, it uses the same idea and the same selected people again. The old memories disappear, and the judge writes new ones. The new event happens today. If the old one was still waiting for its day, the new one keeps that day. If the request fails, the old event stays.
-- **Delete This Event** removes it from the list and from everybody's memories.
+- **Start an Event** makes one right away, in the hold where the player is. It is in the folded part **Start an event yourself**, below the list. Above it are the fields **Main Person**, **Other People**, **Your Idea** and **Tag**, with which the player decides who takes part and how the event begins. They work as for a story, and are described in [Your Idea](world-stories-doc.md#your-idea-starting-a-story-or-an-event-of-your-own). If they are empty, everybody is drawn as usual.
+- **Write Again**, next to the title, asks first and then replaces the event with a new one, with the same main person, suggested people and drives. If it came from an idea of the player, it uses the same idea and the same selected people again. The old memories disappear, and the judge writes new ones. The new event happens today. If the old one was still waiting for its day, the new one keeps that day. If the request fails, the old event stays.
+- **Delete** is next to it. It also asks first, and removes the event from the list and from everybody's memories.
+- **+ Add somebody** is under **What everybody remembers**. The player writes a name and what this person remembers.
 
-Every text of an event can be changed by hand, and so can what each person remembers. People can also be added to an event, or removed from it.
+Every text of an event can be changed by hand, and so can what each person remembers. The player clicks the text, and it becomes a box in the same spot, as in a story. People can also be added to an event, or removed from it.
 
 **In the Bio Editor,** there is a button **Start an Event About This NPC**. **In the Tag Editor,** there is a button **Start an Event with This Tag**. All buttons also work while World Events is off.
 
@@ -402,7 +403,7 @@ Both features have separate data and share code. A common base class holds what 
 - **Messages from the game.** `game_manager.py` gives every daily message, answer, and conversation start, join and end to both features. A problem in one never stops the other. The questions of both go into one reply, without asking about anybody twice. Both get all the answers.
 - **Taking turns.** Both features share one lock for each game manager (`turn`). It is held from the start of a request until the memories are written, so the second feature sees what the first has written. The memory files themselves are protected by `memory_files_lock`. Each feature has a `CurrentConversation` of its own, because it can report the end of a conversation only once.
 - **The mark.** `story_mark.py` knows both `[Story 7, Step 2]` and `[Event 12]`. Neither is ever sent to a language model, counts as a meeting with the player in `get_new_events()`, or counts as a new conversation after an older save, also between the two features. Otherwise, an event would make Mantella delete the later steps of a story.
-- **Settings and pages.** The settings are in `world_definitions.py`, the prompts in `world_event_prompts.py`, the section on the World tab in `src/ui/world_events_page.py` and `world_events_rows.py`. The log topic is `WORLD_EVENTS`.
+- **Settings and pages.** The settings are in `world_definitions.py`, the prompts in `world_event_prompts.py`, the section on the World tab in `src/ui/world_events_page.py` and `world_events_rows.py`. How an open event reads and the boxes for changing it are shared with World Stories (`world_reading.py`, `world_editing.py`). The log topic is `WORLD_EVENTS`.
 
 ### Your Idea
 

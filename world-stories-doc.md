@@ -726,7 +726,7 @@ If the player tells Nazeem about the beggar and the purse, Nazeem remembers it, 
 
 - **Very short conversations.** Mantella only saves a summary of a conversation with at least five messages. If the player only says one sentence to Idolaf and leaves, he does not remember it, and the story does not react to it.
 - **What the summary leaves out.** A summary is short. If it does not mention the warning, the story does not know about it.
-- **Everything, if conversation summaries are turned off.** Then nobody remembers conversations, and the stories simply continue without them.
+- **What was said, if conversation summaries are turned off.** Then nobody remembers conversations. A story only knows that somebody who wanted to talk to the player, or waited for them, has done so.
 
 ### Interruptions by something that happens in the game
 
@@ -757,7 +757,7 @@ Mantella learns about deaths and followers from the answers of the game before e
 | The player skips day after day, several times in a row | The stories move on with the days. See below. |
 | The player starts a new character | The new character has stories of their own, if the name is different. For a new character with the same name, the player has to choose another World ID, as they already have to for the memories. |
 | Somebody in a story dies in the game | Part five explains this, together with all other interruptions. |
-| Conversation summaries are turned off | The stories work anyway. But they cannot react to conversations, because nobody remembers them. |
+| Conversation summaries are turned off | The stories work anyway, and people still come to the player and wait for them. But they cannot react to what was said, because nobody remembers it. |
 | The player turns World Stories off | Nothing new is written by itself. The buttons still work, because whoever presses one wants a story. People still remember what has already happened. The stories stay saved, and continue when the setting is turned on again. |
 | The bios and memories are too long for the language model | Mantella first leaves out people who are only suggested, one after the other. Nobody who is already part of the story is left out. If it is still too long, the story waits, and the World tab says why. |
 | The language model runs on the player's own computer | Many such programs can only answer one request at a time. If a step is written during a conversation, an answer in the conversation may take longer. |
@@ -1160,7 +1160,15 @@ In place of `{reason}`, Mantella puts one sentence for each check that failed, f
 
 ## What the player sees on the World tab
 
-The settings page gets a new tab called **World**. It contains the settings of World Stories, with the table of drives and the table of results, and below them the list of stories with its buttons. Everything that already has a place in Mantella stays there:
+The settings page has a tab called **World**, with three tabs inside it:
+
+- **Stories:** World Stories. What is going on comes first, and what is only set up once comes last: the switch, a short description (folded), the state of the last check, **For You**, the list of stories, and then four folded parts: **Start a story yourself**, **Settings**, the table of drives and the table of results. Most players come to read, and stories begin by themselves, so starting one is not at the top.
+- **Events:** World Events, in the same order.
+- **Where People Live:** the tags of each hold and the people without a home tag. This counts for both.
+
+**The settings are in lines,** like the models on the Large Language Model tab: a line for each topic, with a few short boxes. The question mark next to a box shows the full name of the setting, what it does and its default value.
+
+Everything that already has a place in Mantella stays there:
 
 | What | Where |
 | --- | --- |
@@ -1169,7 +1177,9 @@ The settings page gets a new tab called **World**. It contains the settings of W
 | The buttons that start a story about a character or a tag | The Bio Editor and the Tag Editor |
 | The log | With the other log topics |
 
-At the top, the tab shows which playthrough it is about, for example "Ado1". This is the one that was played last, as in the Bio Editor. Below it, one line says what happened in the last check, for example "Day 44: step 2 of The Beggar's Purse was written", or why nothing happened: the game has not sent a message yet, nobody in this hold can be in a story, or the language model did not answer. If it sent an empty answer, the line says why, as far as the service tells: the model has used up its limit of tokens, a content filter has blocked the answer, or the service takes no more requests. Otherwise, a player who has turned World Stories on would have no way to find out why no stories appear.
+Below the switch is **What it does**, with a question mark in front, which unfolds the description. Then comes a panel with three fields next to each other. **Playthrough** says which one the tab is about, for example "Ado1". This is the one that was played last, as in the Bio Editor. **Today in your game** is the day, for example "Day 45", counted from the beginning of the playthrough. **What happened last** says what Mantella did in its last check and when, for example "Yesterday: step 2 of The Beggar's Purse was written", or what went wrong: nobody in this hold can be in a story, or the language model did not answer. On a day with nothing to write, which is most days, the field is left out. Before the first check, it says when Mantella looks for something to write. If it sent an empty answer, the line says why, as far as the service tells: the model has used up its limit of tokens, a content filter has blocked the answer, or the service takes no more requests. Otherwise, a player who has turned World Stories on would have no way to find out why no stories appear.
+
+If something keeps people from coming to the player, for example because World Stories is turned off, it stands under the panel on a yellow strip.
 
 **The settings:**
 
@@ -1235,39 +1245,56 @@ Below the table, the page shows what the chances mean. For this example: "Of 100
 
 The last possible step of a story, step 6 at the start, does not use this table, because there the language model chooses the ending that follows from the story.
 
-**The list of stories.** Below this table is a list of the stories in this playthrough, both running and finished. Each story shows its title, its main person, the other people, its drive, the tag by which the first suggested people were picked, the hold, where it stands, and how many steps it has. If the main person has no more exact tag, this is the tag of the hold, for example "whiterun_hold (whole hold)". Stories from before the tag was saved show "Not known" there. If exactly the people whom the player selected take part, it says "None". A story that began with an idea shows "Your Idea" instead of a drive.
+**For You.** This part only shows while somebody in a story needs the player. It has one line for each of them, with the title of the story: first whoever waits for the player now, with the place and the last day, then whoever wants to talk to them, and then whoever has agreed to meet them later. With many lines, it scrolls. Why somebody waits or wants to talk is in the story itself.
+
+**The list of stories.** It has the stories in this playthrough, both running and finished. Each one shows its title, its main person, the hold and where it stands. The list has a fixed height, about eight stories, and scrolls inside it.
+
+**An open story takes the place of everything else on the tab.** The player clicks a story, and the switch, the list and the settings disappear until they press **← Back to All Stories**. While something is being written in the background, the player can go back or open another story, and stays there when the text arrives.
+
+**An open story is a text to read:**
+
+1. At the top is a panel with its title. Below the title, the fields **Main person**, **Also in it**, **Hold** and **Where it stands** are next to each other, for example "Step 3 is due on Day 47 (in 2 days)". If somebody waits for the player or wants to talk to them, this follows on a green strip, with the reason.
+2. Below are the buttons **Write the Next Step** and **Write to the End**, as long as something is left to write. **Go On Without Me** joins them while somebody waits for the player.
+3. Then come the steps, one below the other. Each has a heading with its result and its day, for example "Step 2 · Failure · Day 44 (yesterday)", and what happens in it. What everybody remembers is folded under each step.
+4. **What the story is about** is folded. It has the drive, the tag by which the first suggested people were picked, the goal, the reason and all other texts of the form. If the main person has no more exact tag, the tag is that of the hold, for example "whiterun_hold (whole hold)". Stories from before the tag was saved show "Not known" there. If exactly the people whom the player selected take part, it says "None". A story that began with an idea shows "Your Idea" instead of a drive.
+
+**Every button stands next to what it is about.** Those for the whole story are at the right of its title, those for one step at the right of its heading, and **+ Add somebody** is under what everybody remembers. They are small grey words, so they do not compete with the story. Before a button deletes or replaces anything, it asks right below its heading, and the question says what will be gone, for example "Delete steps 4 and 5, and go on from step 3? They can't be brought back." How it went stands in the same place.
+
+**A text is changed where the player reads it.** They click it, and it becomes a box in the same spot, with **Save** and **Cancel** below it. See "Changing a story by hand" below.
+
+Every day on the page also says how far away it is: "tomorrow", "in 3 days", "yesterday".
 
 **The buttons:**
 
-- **Start a Story** creates a new story right away. If the fields above it are empty, Mantella draws the people as usual. With the fields, the player selects who takes part, and can write how the story begins (see "Your Idea").
+- **Start a Story** is in the folded part **Start a story yourself**, below the list. It creates a new story right away. If the fields above it are empty, Mantella draws the people as usual. With the fields, the player selects who takes part, and can write how the story begins (see "Your Idea").
 - **Write the Next Step** continues the selected story immediately, without waiting until the next step is due. The step happens on the current day in the game, even if this is the same day as the last step.
 - **Write to the End** writes all remaining steps of the selected story right away, for players who want to read the whole story now. It is explained below.
-- **Rewind to This Step** is next to every step in the list. It deletes everything that came after this step, so that the story can go on differently. It is explained below.
-- **Write This Step Again** is also next to every step. It replaces this step with a new one right away. It is explained below.
-- **End This Story** lets the selected story come to an ending with its next step.
-- **Delete This Story** removes the story, and its entries from everybody's memories, unless these memories have been shortened in the meantime. What was already said about it in conversations also stays.
+- **Rewind to Here** is next to every step but the last. It deletes everything that came after this step, so that the story can go on differently. It is explained below.
+- **Write Again** is next to every step. It replaces the step with a new one right away. It is explained below.
+- **End This Story**, next to the title, lets the story come to an ending with its next step. It is gone once the next step is the ending anyway.
+- **Delete** is next to it. It removes the story, and its entries from everybody's memories, unless these memories have been shortened in the meantime. What was already said about it in conversations also stays.
 
 The pause between checks does not count for the buttons. The first two buttons are also how we test the feature, as described in the plan below.
 
 **Write to the End.** Only the moment of writing changes. The prompts, the dice, the judge and the time between the steps stay the same, so the story is not rushed. Suppose the first step has happened on Day 41:
 
 1. Mantella draws the days as usual, for example Day 44, Day 46, Day 49 and Day 52, and writes the steps one after another. For the writer and the judge, each step takes place on its own day.
-2. Each step appears in the list as soon as it is written, with the words "has not happened yet". A whole story takes about five minutes.
+2. Each step appears in the open story as soon as it is written, with the words "has not happened yet". A whole story takes about five minutes.
 3. In the game, nothing is known yet. On Day 44, the people in the second step remember it, on Day 46 those in the third, and so on. No further request is needed for this.
 
 **The story then stays as the player has read it.** Conversations do not change it any more. Otherwise, a short chat with somebody in the story would throw away everything that was already written and paid for. There is one exception: if somebody in a waiting step is dead, no longer exists or travels with the player when its day comes, this step and all later ones are deleted, and written again on their days. If the main person dies, the story ends.
 
 Until its last day, the story counts as running, and the people in it cannot be in another one. If Mantella is closed while it is writing, the finished steps stay, and the others are written on their days, or when the player presses the button again. While written steps are waiting for their day, **Write the Next Step** and **End This Story** cannot be used for this story.
 
-**Rewind to This Step.** The player reads the story about Idolaf, and does not like step 4. They press the button next to step 3:
+**Rewind to Here.** The player reads the story about Idolaf, and does not like step 4. They press the button next to step 3:
 
 1. The page asks whether steps 4 and 5 should really be deleted, because they cannot be brought back.
 2. Mantella deletes them from the story, and removes their entries from everybody's memories. Step 3 and everything before it stay as they are.
 3. The story continues after step 3. Mantella draws a new day for the next step, but never one that has already passed. The player can wait for it, or press **Write the Next Step** or **Write to the End** at once. The dice are rolled again, and the writer invents three new versions.
 
-**Write This Step Again.** If the player does not like step 4, they can also press this button next to step 4 itself. Mantella deletes step 4 and everything after it, and writes a new step 4 right away. The memories always change with it: the entries of the deleted steps disappear from everybody's memories, and the judge writes new ones for the people in the new step. The player can do this as often as they like, and each time costs two requests. If the day of the step has not come yet, the new step keeps it. Otherwise, it happens on the current day.
+**Write Again.** If the player does not like step 4, they can also press this button next to step 4 itself. Mantella deletes step 4 and everything after it, and writes a new step 4 right away. The memories always change with it: the entries of the deleted steps disappear from everybody's memories, and the judge writes new ones for the people in the new step. The player can do this as often as they like, and each time costs two requests. If the day of the step has not come yet, the new step keeps it. Otherwise, it happens on the current day.
 
-Next to the first step, the button invents the whole story again, because everything is built on this step: with the same main person, the same suggested people and the same three drives, but with a new goal and a new beginning. If the story came from an idea of the player, it uses the same idea and the same selected people again. All memories of the old story disappear, and the people in the new first step get new ones.
+For the first step, the button invents the whole story again, because everything is built on this step: with the same main person, the same suggested people and the same three drives, but with a new goal and a new beginning. If the story came from an idea of the player, it uses the same idea and the same selected people again. All memories of the old story disappear, and the people in the new first step get new ones.
 
 The rest of this section counts for both buttons.
 
@@ -1275,18 +1302,18 @@ This also works with a story that is over. It is then running again, even if the
 
 Three things do not change: what was already said about the deleted steps in conversations, memories that have been shortened in the meantime, and other stories that began later. The writer does not know what was deleted, so a new step can turn out similar to the old one.
 
-**Changing a story by hand.** The player can click into every text of a story and change it:
+**Changing a story by hand.** The player clicks any text of the open story, and it becomes a box in the same spot. **Save** or Ctrl+Enter keeps the change, **Cancel** or Escape drops it. Whether it was saved, or why not, stands right under the text. Only one text is open at a time, so nothing that was typed gets lost. What everybody remembers stays unfolded after a change.
 
 | Text | What the change does |
 | --- | --- |
 | The title | Only the name in the list changes. |
 | The form: the goal, the reason, the obstacle, what the others want, and so on | The writer and the judge read the new text from the next step on. |
 | What happens in a step | The writer and the judge read the new text from the next step on. |
-| What a person remembers of a step | It is shown below the step, one text for each person. The change also goes into the memories of this person, so they talk about it differently in the next conversation. |
+| What a person remembers of a step | There is one text for each person, folded below the text of the step. The change also goes into the memories of this person, so they talk about it differently in the next conversation. |
 
-A change in a step does not change the memories by itself, and the other way round. If the player writes that Brenuin tells everything to Ysolda and not to Hulda, they also have to change what these people remember. This is why both stand next to each other. The player can also add a person to a step, with a text of what they remember, or remove one.
+A change in a step does not change the memories by itself, and the other way round. If the player writes that Brenuin tells everything to Ysolda and not to Hulda, they also have to change what these people remember. This is why both stand below each other. The player can also remove a person from a step, with the button **Remove From This Step** next to what they remember. With **+ Add somebody** below, they can add one, with a text of what this person remembers.
 
-Steps that are already written do not follow the change. If the player changes step 2 and step 3 no longer fits, they press **Rewind to This Step** next to step 2, or **Write This Step Again** next to step 3. If somebody's memories have been shortened in the meantime, the page says that the change does not reach this person any more.
+Steps that are already written do not follow the change. If the player changes step 2 and step 3 no longer fits, they press **Rewind to Here** next to step 2, or **Write Again** next to step 3. If somebody's memories have been shortened in the meantime, the page says that the change does not reach this person any more.
 
 No request is needed for any of this, and Mantella does not check the texts.
 
@@ -1316,7 +1343,7 @@ The player writes down how a new story or event begins, and the AI writes the re
 
 ### Where to find it
 
-On the World tab, above **Start a Story** and above **Start an Event**, there are four fields:
+On the World tab, the folded parts **Start a story yourself** and **Start an event yourself**, below the lists, have four fields each:
 
 | Field | What it does | An example |
 | --- | --- | --- |
@@ -1364,7 +1391,7 @@ On the World tab, above **Start a Story** and above **Start an Event**, there ar
 
 - **A story** develops by itself over the next days, like every other story. The player can still change its course by talking to the people in it.
 - **An event** is told to its end, and is over on the same day.
-- **The World tab shows the lead** with the story or event, and "Your Idea" in the column of the drives. Writing the first step or the event again uses the same people, lead and tag again.
+- **The World tab shows the lead** under **What the story is about** or **What the event is about**, in the place of the drive. Writing the first step or the event again uses the same people, lead and tag again.
 
 ### Two examples
 
@@ -1453,7 +1480,7 @@ We build:
 - the choice of people, with the tags for each hold and the list of people who are hidden at the beginning;
 - the drives, the creation with the first step, and the judge;
 - the file with the stories, and the log;
-- the World tab, with the settings, the table of drives, and the list of stories with **Start a Story** and **Delete This Story**, **Write This Step Again** for the first step, and the texts of a story that can be changed by hand;
+- the World tab, with the settings, the table of drives, and the list of stories with **Start a Story** and **Delete**, **Write Again** for the first step, and the texts of a story that can be changed by hand;
 - the two language models on the Large Language Model tab, and the prompts for a new story and for the judge on the Prompts tab;
 - the two buttons in the Bio Editor and the Tag Editor.
 
@@ -1484,7 +1511,7 @@ We build:
 
 - the later steps, the dice with the table of results, the people who can join, and the endings;
 - the entries in people's memories, with the line above them that is never sent;
-- the third prompt on the Prompts tab, and the buttons **Write the Next Step**, **Write to the End**, **Rewind to This Step**, **Write This Step Again** and **End This Story** on the World tab, and the changing of the later steps and the memories by hand.
+- the third prompt on the Prompts tab, and the buttons **Write the Next Step**, **Write to the End**, **Rewind to Here**, **Write Again** and **End This Story** on the World tab, and the changing of the later steps and the memories by hand.
 
 Without the game, the test field **Day** moves to the day on which the next step is due, each time we press **Write the Next Step**. We press the button until ten stories have reached their endings, and read them from beginning to end. The question here is whether each step really follows from the one before it, and whether everybody only remembers what they can know. In some of the stories, we also write a conversation into somebody's memories by hand, and look whether the next step reacts to it.
 
@@ -1630,7 +1657,7 @@ This section describes the code as it was written on December 27, 2026. File nam
 - **The versions.** Mantella shuffles them before the request for the judge, and remembers which number belongs to which version. Versions that were not picked are only written to the log.
 - **The fixed version.** Mantella copies the picked version, replaces the fields that are in `fixed_version`, and runs `StoryChecker` on the result. Rejected are: a field name that the version does not have, a changed `drive` or `people`, and other names in `others`. A `story_status` in it is ignored, so an unnecessary field costs no second request. The list of problems and the original text are only written to the log.
 - **The settings for the language model.** `ConfigLoader.__read_memory_task_llm_settings()` and `GameStateManager.__get_npc_event_client()` show how a feature gets its own service, model, parameters and model profile. Two entries in `memory_tasks`, `world_stories_writer` and `world_stories_judge`, both without the option for the summary model, like `npc_event`. Their default parameters get `"max_tokens": 32000`, because the usual 5,000 are too little for three stories and the thinking of the model: the trials used 20,000 and later 32,000. A model profile replaces these parameters. Unlike summaries and private thoughts, World Stories uses the enabled profiles of its model, by their weights (`picks_enabled_profile`), and picks one for every new story and every step. `ReplyEnd` in `src/llm/reply_end.py` says how a reply ended, and `StoryRequest` turns it into the reason for an empty answer. `StoryWriter` and `StoryJudge` each receive their own client. The limit for the length of a request is that of the model to which it goes. All trials so far used one model for both roles.
-- **The World tab.** A new `ConfigValueGroup` in `src/config/mantella_config_value_definitions_new.py` for the settings, and a class of its own in `src/ui/` for the tables, the list of stories and the buttons, as `tag_editor_page.py` does for the Tag Editor. The three prompts are registered as prompt types of the `PromptProfileManager`, so the Prompts tab shows them, with profiles and shared sections. The playthrough comes from `pick_world_id()`.
+- **The World tab.** `src/ui/world_page.py` puts the three tabs together. The settings are a `ConfigValueGroup` with a `ModelPart` of `SettingsLine`s (`world_definitions.py`), and `render_around()` of the `SettingsUIConstructor` draws the list of stories between the switch and the folded settings. All of this is in one column that is hidden while a story is open. The tables, the list and the buttons are in `world_stories_page.py`, the short texts in `world_stories_rows.py`. `world_reading.py` makes the HTML of an open story or event and escapes every text in it. `world_editing.py` makes the texts editable: `Editable` marks each one in the HTML, `EDIT_JS` turns the clicked one into a box and presses an unseen button to save it, and the handler reads what was typed as an `Edit`. The page that comes back carries the answer next to the text (`Changed`). `OpenItem` in a `gr.State` is where the player is now, so a handler that is still running doesn't pull them back. The three prompts are registered as prompt types of the `PromptProfileManager`, so the Prompts tab shows them, with profiles and shared sections. The playthrough comes from `pick_world_id()`.
 - **The days of the memories.** `shape_day_stamps()` decides which memories show their day, and its settings only keep the newest one at the start. World Stories calls it with `show=True`, `count_days=True` and `latest_only=False`.
 - **Requests that are too long.** `request_event()` drops the oldest lines of the conversation until the request fits. World Stories counts the tokens in the same way, and drops people who are only suggested.
 - **Names that the language model shortens or makes longer.** `has_added_family_name()` in `story.py` is the rule for an added family name: the name in the list is a single word, the answer begins with exactly this word, and the next word starts with a capital letter. So "Tiffany and Cole" or "Tiffany the singer" are not taken for Tiffany. It comes last, after the exact name and the first name, and only counts if it fits exactly one person whose bio was in the request. `find_by_name()` in `story_people.py` and `name_reader()` in `story_checker.py` use it, also for the judge's corrections. The tests are in `test_family_names.py`. If all of this finds nobody, both functions try again with `without_title()` in `story.py` on both names. `find_by_name()` then also looks through the whole list, and `is_jarl_by_first_name()` lets "Jarl Balgruuf" be found there by the first name. The tests are in `test_titles.py`. If an answer says "Idolaf" instead of "Idolaf Battle-Born", the name is first looked up among the people whose bios were in the request. It counts if exactly one of them has this first name. To find people whom a story mentions, Mantella looks for full names, and for first names that only one person in this hold has.
@@ -1682,8 +1709,8 @@ People are stored with their reference identifier and their name, and both are a
 `JsonHeardLinesStore.note_now()` in `src/heard_lines/heard_lines_store.py` recognizes an older save by a day that is earlier than the latest day seen. World Stories recognizes it in the same way but keeps its own latest day, because the heard lines can be turned off. The heard lines are deleted when the day goes back. The steps of a story are not. In detail:
 
 - **Write to the End** uses the same way of waiting as an older save: a step whose day has not come yet is in `world_stories.json`, but not in the memories. Each step also saves whether it was written ahead. For such steps, a conversation or a changed quest does not delete anything, also after an older save has been loaded. When Mantella writes the next step ahead, the entries of the waiting steps are not in the memory files yet, so `StoryMemories` adds them to the memories in the request, with their days.
-- **Rewind to This Step** deletes the later steps from `world_stories.json`, and removes their entries by their mark, as **Delete This Story** does for all steps. It clears the ending, draws the next day from the last step that stays, with the current day as the minimum, and raises the version number, so that an answer that is still on its way is thrown away. Deleted steps are written to the log.
-- **Write This Step Again** is a rewind to the step before, followed by the request for one step. For the first step, it repeats the request for a new story with the main person, the suggested people and the drives of this story, so these are saved with it. The old steps are only deleted when the new one is ready, so nothing is lost if the language model does not answer.
+- **Rewind to Here** deletes the later steps from `world_stories.json`, and removes their entries by their mark, as **Delete** does for all steps. It clears the ending, draws the next day from the last step that stays, with the current day as the minimum, and raises the version number, so that an answer that is still on its way is thrown away. Deleted steps are written to the log.
+- **Write Again** is a rewind to the step before, followed by the request for one step. For the first step, it repeats the request for a new story with the main person, the suggested people and the drives of this story, so these are saved with it. The old steps are only deleted when the new one is ready, so nothing is lost if the language model does not answer.
 - **Changing a story by hand** goes through `StoryStore`, and raises the version number. The text of an entry is written to `world_stories.json` and, if the entry has its mark in the summary file, there as well. For somebody in a conversation, this happens after it. The page shows the text from the summary file, so changes from the Bio Editor appear as well.
 - Whether a step has happened is never saved. It is always calculated from its day and the current day. When the day goes back, only the entries in the memories have to be removed, after their current text has been copied into the file with the stories, and the day of the last check is set to the current day.
 - Each step keeps, for each person, the real time of their entry and whether the entry was written. When it is written again, it receives the same real time, so that it returns to its old position. If an entry was written but its mark is no longer in the file when the day goes back, the memories have been shortened, and it is not written again. The player may also have deleted it, and then it should not return either.
@@ -1824,7 +1851,7 @@ They are in `tests/world_stories/` and `tests/ui/test_world_stories_page.py`. `s
 - A conversation with somebody in the story does not change steps that were written ahead. If somebody in such a step is dead, missing or a follower on its day, this step and all later ones are deleted.
 - Rewinding removes exactly the later steps and their entries, and leaves the earlier ones and everything else in the memories as they were. The next step is never due before the current day.
 - After rewinding, only the plot twists in the steps that stay are counted.
-- Write This Step Again replaces exactly this step and the later ones, in the story and in everybody's memories. Somebody who was only in the old step remembers nothing of it afterwards. If the request fails, the old steps are still there. For the first step, the main person, the suggested people and the drives stay the same.
+- Write Again replaces exactly this step and the later ones, in the story and in everybody's memories. Somebody who was only in the old step remembers nothing of it afterwards. If the request fails, the old steps are still there. For the first step, the main person, the suggested people and the drives stay the same.
 - A text that the player has changed is in every later request, and a changed entry is in the memories of this person. Nothing else in the memories changes.
 - A person whom the player adds to a step belongs to the story from then on. Somebody who is in another running story cannot be added.
 - A story that was over is running again after rewinding, unless somebody from the steps that stay is in another running story.
@@ -1876,7 +1903,7 @@ They are in `tests/world_stories/` and `tests/ui/test_world_stories_page.py`. `s
 - A drive is not drawn again for the next three stories.
 - The game is asked about everybody who could join a step.
 - A first name only means somebody if it is clear who is meant.
-- `test_story_random_play.py` plays six short games in which days, older saves, conversations, buttons, renamed people and failures come in any order, also while a request is on its way. After every action, it compares the stories with all memory files. The same number always gives the same game, so a failure can be repeated.
+- `test_story_random_play.py` plays six short games in which days, older saves, conversations, buttons, renamed people and failures come in any order, also while a request is on its way. In every second game, conversation summaries are turned off. After every action, it compares the stories with all memory files. The same number always gives the same game, so a failure can be repeated.
 
 ### The log
 

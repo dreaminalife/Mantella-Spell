@@ -83,7 +83,6 @@ Data:
 - Key: 6
   Value:
     MutagenObjectType: PackageDataBool
-    Data: True
 - Key: 9
   Value:
     MutagenObjectType: PackageDataLocation

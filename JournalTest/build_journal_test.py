@@ -1,4 +1,4 @@
-"""Builds MantellaJournalTest.esp, the test add-on for the people of a story in the journal (see world-stories-next-doc.md, part 5). It is only
+"""Builds MantellaJournalTest.esp, the test add-on for the people of a story in the journal. It is only
 for testing, and is never part of Mantella.
 
     python build_journal_test.py <output folder>

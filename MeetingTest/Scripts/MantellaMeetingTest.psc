@@ -1,6 +1,6 @@
 Scriptname MantellaMeetingTest extends Quest
 {In-game test for meeting people at a place, started from the console with: startquest MantellaMeetingTest
-It answers the questions under "What the test add-on has to answer" in world-stories-player-doc.md. It moves the player from place to place,
+It moves the player from place to place,
 brings people there, and measures what happens. What only the player can see, it asks in a message box. Everything is written to
 SKSE\Plugins\StorageUtilData\MantellaMeetingTest_results.txt.
 Part 1 runs from the start to the save mmt_middle, which it loads itself. Part 2 goes on from there. The test puts nothing back}

@@ -1,5 +1,4 @@
-"""Builds the two data files of the test add-on for meeting people at a place (see world-stories-player-doc.md, "The order in which we
-build it"). The add-on is only for testing, and is never part of Mantella.
+"""Builds the two data files of the test add-on for meeting people at a place. The add-on is only for testing, and is never part of Mantella.
 
     python build_meeting_test.py <output folder> [--characters <skyrim_characters.csv>]
 

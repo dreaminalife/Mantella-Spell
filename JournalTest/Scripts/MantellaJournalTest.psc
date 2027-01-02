@@ -1,6 +1,6 @@
 Scriptname MantellaJournalTest extends Quest
 {In-game test for the stories in the journal, started from the console with: startquest MantellaJournalTest
-It finds out what part 5 of world-stories-next-doc.md depends on. The first version tried stories under Miscellaneous, and the second one as
+It finds out what the stories in the journal depend on. The first version tried stories under Miscellaneous, and the second one as
 normal quests: their names, selecting them, the arrows, lines that are ticked off, and the end of a story. This one tries whether a story can
 have a text of its own, and in which order its people are listed. Two quests stand for two stories. They have no script of their own.
 The text of their stages is only <Alias=Text>, which the game replaces with the name of the thing in this alias. For the first story, the
